@@ -2,8 +2,6 @@
 
 A gamified AI web application that teaches kids piano notes with immediate pitch feedback, using only an ordinary laptop or phone microphone (no MIDI keyboard required).
 
-- **Team:** Eileen Cynthia Mark, Febby Rudhieta Dharmawan, Clarice Harijanto, Siane Soesilo (Informatics, Universitas Ciputra)
-- **Timeline:** 3 weeks of implementation
 - **SDG:** SDG 4 Quality Education, Target 4.a (effective learning environments)
 
 ---
