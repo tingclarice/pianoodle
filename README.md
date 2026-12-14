@@ -94,6 +94,42 @@ Metrics:
 
 Also tune the confidence threshold on this data.
 
+### Evaluation scripts
+
+`evaluation/scripts/run_predictions.py` reads a manifest CSV with the columns
+`filename,true_note,true_midi,condition`, runs pYIN and Basic Pitch on each
+mono WAV clip, and writes one prediction row per clip and method. Relative
+filenames are resolved from the manifest's directory. The Basic Pitch model is
+loaded once for the run.
+
+`evaluation/scripts/compute_metrics.py` reads the manifest and predictions CSV,
+then writes an overall and per-condition confidence-threshold sweep to a
+summary CSV. It also prints a table at `--report-threshold` (default `0.5`).
+Pitch-class accuracy is the fraction of all clips with matching MIDI pitch
+classes. FNR is the fraction not judged correct at the selected threshold:
+either no note was detected, the pitch class differs, or confidence is below
+threshold. CSV metric values are fractions from 0 to 1; the console table uses
+percentages.
+
+Install the detector dependencies in the active Python environment:
+
+```sh
+pip install librosa basic-pitch
+```
+
+Run the evaluation from the repository root:
+
+```sh
+python evaluation/scripts/run_predictions.py \
+  --manifest evaluation/data/manifest.csv \
+  --output evaluation/data/predictions.csv
+
+python evaluation/scripts/compute_metrics.py \
+  --manifest evaluation/data/manifest.csv \
+  --predictions evaluation/data/predictions.csv \
+  --output evaluation/results/metrics.csv
+```
+
 ## 8. Suggested Repository Layout
 
 ```
