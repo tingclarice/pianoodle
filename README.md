@@ -90,6 +90,74 @@ Metrics:
 
 Also tune the confidence threshold on this data.
 
+### Evaluation scripts
+
+`evaluation/scripts/build_manifest.py` builds a three-column manifest
+(`filename,true_note,true_midi`) from note-named WAV clips such as `C4_01.wav`.
+By default it checks the 24 notes from C4 to B5; use `--start-octave` to select
+another two-octave range. It reports each note's clip count, writes the CSV,
+and exits with a nonzero status if the counts are unbalanced.
+
+`evaluation/scripts/select_nsynth.py` downloads and caches the NSynth test
+split outside the repository by default (`~/.cache/pianoodle/`), then selects
+an equal, maximum-available number of acoustic and electronic keyboard clips
+for MIDI 60–83 (synthetic keyboards are excluded). It writes mono WAVs and a
+manifest with an `instrument_source` column, and prints source counts per note.
+Use `--nsynth-dir` to provide an existing extracted dataset or `--cache-dir` to
+change the download cache. The archive is available manually from
+[the NSynth dataset page](https://magenta.tensorflow.org/datasets/nsynth).
+
+`evaluation/scripts/augment.py` creates white-noise variants at 20, 10, and
+5 dB SNR, plus cheap-mic variants, for every clean clip in a manifest. Pass
+`--household-noise` with a WAV recording to generate the same SNR variants with
+that noise as well. It stores generated audio under `evaluation/data/noisy/`
+and writes a combined manifest there with a `condition` label on clean and
+augmented clips. Mixed audio is saved as floating-point WAV to preserve the
+requested SNR without integer clipping.
+
+`evaluation/scripts/run_predictions.py` reads a manifest CSV with the columns
+`filename,true_note,true_midi` and an optional `condition` column, runs pYIN
+and Basic Pitch on each mono WAV clip, and writes one prediction row per clip
+and method. Relative filenames are resolved from the manifest's directory.
+The Basic Pitch model is loaded once for the run.
+
+`evaluation/scripts/compute_metrics.py` reads the manifest and predictions CSV,
+then writes an overall and per-condition confidence-threshold sweep to a
+summary CSV. It also prints a table at `--report-threshold` (default `0.5`).
+Pitch-class accuracy is the fraction of all clips with matching MIDI pitch
+classes. FNR is the fraction not judged correct at the selected threshold:
+either no note was detected, the pitch class differs, or confidence is below
+threshold. CSV metric values are fractions from 0 to 1; the console table uses
+percentages.
+
+Create and activate a project environment before installing dependencies. This
+avoids accidentally installing into or running from a different environment
+(for example, Conda's `base`):
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install librosa basic-pitch numpy scipy soundfile tqdm
+```
+
+Run the evaluation from the repository root:
+
+```sh
+python evaluation/scripts/select_nsynth.py
+
+python evaluation/scripts/augment.py \
+  --manifest evaluation/data/clips/manifest.csv
+
+python evaluation/scripts/run_predictions.py \
+  --manifest evaluation/data/noisy/manifest.csv \
+  --output evaluation/data/noisy/predictions.csv
+
+python evaluation/scripts/compute_metrics.py \
+  --manifest evaluation/data/noisy/manifest.csv \
+  --predictions evaluation/data/noisy/predictions.csv \
+  --output evaluation/results/metrics.csv
+```
+
 ## 8. Suggested Repository Layout
 
 ```
