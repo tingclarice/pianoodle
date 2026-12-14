@@ -19,7 +19,7 @@ PREDICTION_FIELDS = (
     "confidence",
     "latency_ms",
 )
-MANIFEST_FIELDS = ("filename", "true_note", "true_midi", "condition")
+MANIFEST_FIELDS = ("filename", "true_note", "true_midi")
 
 
 class Detector(Protocol):
@@ -145,7 +145,7 @@ def read_manifest(manifest_path: Path) -> list[dict[str, str]]:
                     "filename": filename,
                     "true_note": true_note,
                     "true_midi": str(true_midi),
-                    "condition": (row["condition"] or "").strip() or "unspecified",
+                    "condition": (row.get("condition") or "").strip() or "unspecified",
                 }
             )
 

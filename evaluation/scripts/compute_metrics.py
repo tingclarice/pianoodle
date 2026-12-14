@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Sequence
 
 
-MANIFEST_FIELDS = ("filename", "true_note", "true_midi", "condition")
+MANIFEST_FIELDS = ("filename", "true_note", "true_midi")
 PREDICTION_FIELDS = ("filename", "method", "pred_midi", "confidence", "latency_ms")
 METHODS = ("pyin", "basic_pitch")
 SUMMARY_FIELDS = (
@@ -78,7 +78,7 @@ def read_manifest(path: Path) -> list[Clip]:
             true_note = (row["true_note"] or "").strip()
             if not true_note:
                 raise ValueError(f"Manifest row {line_number} has an empty true_note.")
-            condition = (row["condition"] or "").strip() or "unspecified"
+            condition = (row.get("condition") or "").strip() or "unspecified"
             clips.append(Clip(filename, true_midi, condition))
 
     if not clips:

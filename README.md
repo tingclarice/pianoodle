@@ -96,11 +96,17 @@ Also tune the confidence threshold on this data.
 
 ### Evaluation scripts
 
+`evaluation/scripts/build_manifest.py` builds a three-column manifest
+(`filename,true_note,true_midi`) from note-named WAV clips such as `C4_01.wav`.
+By default it checks the 24 notes from C4 to B5; use `--start-octave` to select
+another two-octave range. It reports each note's clip count, writes the CSV,
+and exits with a nonzero status if the counts are unbalanced.
+
 `evaluation/scripts/run_predictions.py` reads a manifest CSV with the columns
-`filename,true_note,true_midi,condition`, runs pYIN and Basic Pitch on each
-mono WAV clip, and writes one prediction row per clip and method. Relative
-filenames are resolved from the manifest's directory. The Basic Pitch model is
-loaded once for the run.
+`filename,true_note,true_midi` and an optional `condition` column, runs pYIN
+and Basic Pitch on each mono WAV clip, and writes one prediction row per clip
+and method. Relative filenames are resolved from the manifest's directory.
+The Basic Pitch model is loaded once for the run.
 
 `evaluation/scripts/compute_metrics.py` reads the manifest and predictions CSV,
 then writes an overall and per-condition confidence-threshold sweep to a
@@ -120,6 +126,10 @@ pip install librosa basic-pitch
 Run the evaluation from the repository root:
 
 ```sh
+python evaluation/scripts/build_manifest.py \
+  --input-dir evaluation/data/clips \
+  --output evaluation/data/manifest.csv
+
 python evaluation/scripts/run_predictions.py \
   --manifest evaluation/data/manifest.csv \
   --output evaluation/data/predictions.csv
