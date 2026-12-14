@@ -2,8 +2,6 @@
 
 A gamified AI web application that teaches kids piano notes with immediate pitch feedback, using only an ordinary laptop or phone microphone (no MIDI keyboard required).
 
-- **Team:** Eileen Cynthia Mark, Febby Rudhieta Dharmawan, Clarice Harijanto, Siane Soesilo (Informatics, Universitas Ciputra)
-- **Timeline:** 3 weeks of implementation
 - **SDG:** SDG 4 Quality Education, Target 4.a (effective learning environments)
 
 ---
@@ -12,15 +10,13 @@ A gamified AI web application that teaches kids piano notes with immediate pitch
 
 Beginner child pianists practicing alone get no immediate, reliable, encouraging feedback on whether they played the right note. Existing apps often require a MIDI keyboard or give plain correct/incorrect verdicts that can discourage kids.
 
-**Key principle:** a wrong "incorrect" verdict from an inaccurate system is the worst failure. Prefer "try again" over "wrong" whenever the system is unsure.
-
 ## 2. Scope
 
 **In scope**
 - Monophonic (one note at a time) playing
 - One piano-type instrument (piano / electone)
 - Laptop or phone microphone input
-- Game levels with a target note, stars, and mascot reactions
+- Game levels with a target note
 - Offline evaluation comparing two pitch detection methods
 
 **Out of scope**
