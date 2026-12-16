@@ -80,7 +80,7 @@ Properties: partially observable, single-agent, stochastic, episodic per note / 
 
 ## 7. Evaluation Method
 
-Use a balanced dataset of single piano notes with ground-truth labels (two octaves). Generate noisy and low-quality-microphone versions of each clip. Run both methods on the **exact same clips**.
+Use a balanced dataset of single acoustic piano notes with ground-truth labels drawn from public datasets — the keyboard (acoustic) subset of NSynth (Engel et al., 2017) and the University of Iowa Musical Instrument Samples — selecting 10 clips per note across two octaves (C3 to B4, 24 notes, 240 clean clips) with varying key velocity. Generate noisy versions at 20, 10, and 5 dB SNR plus a low-quality microphone version (band-pass filtering, mild clipping, reduced sample rate) of every clip. Run both methods on the **exact same clips**.
 
 Metrics:
 1. **Pitch-class accuracy**: % of clips where the detected note name (ignoring octave) matches ground truth.
@@ -158,6 +158,24 @@ python evaluation/scripts/compute_metrics.py \
   --output evaluation/results/metrics.csv
 ```
 
+### Backend prototype
+
+The FastAPI backend prototype lives in `backend/`. It loads the Basic Pitch model once at startup, converts uploaded audio to normalized mono WAV via `ffmpeg`, compares pitch classes (`MIDI % 12`), and returns `"try_again"` whenever confidence falls below the configurable threshold.
+
+Install dependencies and start the server from the repository root:
+
+```sh
+python -m pip install -r backend/requirements.txt
+CONFIDENCE_THRESHOLD=0.5 uvicorn backend.app.main:app --reload
+```
+
+Endpoints:
+- `GET /health` — server status, model load state, and active `confidence_threshold`
+- `POST /api/evaluate-note` — `multipart/form-data` with `audio` (file), `target_note` (e.g. `C`, `F#`, `C4`), and optional `confidence_threshold` override. Returns:
+  ```json
+  { "detected_note": "C", "midi": 60, "confidence": 0.91, "result": "correct" }
+  ```
+
 ## 8. Suggested Repository Layout
 
 ```
@@ -219,8 +237,10 @@ pianoodle/
 
 - Bittner et al. (2022). A lightweight instrument-agnostic model for polyphonic note transcription and multipitch estimation. ICASSP. https://arxiv.org/abs/2203.09893
 - Deterding et al. (2011). From game design elements to gamefulness. MindTrek. https://doi.org/10.1145/2181037.2181040
+- Engel et al. (2017). Neural audio synthesis of musical notes with WaveNet autoencoders. ICML (PMLR 70). https://arxiv.org/abs/1704.01279
 - Kim et al. (2018). CREPE: A convolutional representation for pitch estimation. ICASSP. https://doi.org/10.1109/ICASSP.2018.8461329
 - Mauch & Dixon (2014). pYIN. ICASSP. https://doi.org/10.1109/ICASSP.2014.6853678
 - McFee et al. (2015). librosa. SciPy. https://doi.org/10.25080/Majora-7b98e3ed-003
 - Russell & Norvig (2021). Artificial Intelligence: A Modern Approach (4th ed.).
 - United Nations (2015). Transforming our world: The 2030 Agenda. https://sdgs.un.org/2030agenda
+- University of Iowa Electronic Music Studios (n.d.). Musical instrument samples. https://theremin.music.uiowa.edu/MIS.html
