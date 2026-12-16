@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5fbff">
+    <title>Pianoodle — Piano practice</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Pianoodle home">
+          <span class="brand-mark" aria-hidden="true">♪</span>
+          <span>pianoodle</span>
+        </a>
+        <div class="topbar-right">
+          <div class="connection" id="connection-status" role="status" data-state="checking">
+            <span class="connection-dot" aria-hidden="true"></span>
+            <span id="connection-label">Checking practice server</span>
+          </div>
+          <div class="total-stars" aria-label="Total stars earned">
+            <span aria-hidden="true">★</span>
+            <strong id="total-stars">0</strong>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <p class="eyebrow">YOUR LITTLE PIANO ADVENTURE</p>
+          <h1>Ready to make some <span>music?</span></h1>
+          <p class="intro-copy">Listen for your note, play it on your piano, and let your music buddy cheer you on.</p>
+        </section>
+
+        <div class="practice-grid">
+          <section class="practice-card" aria-labelledby="target-note">
+            <div class="level-row">
+              <div>
+                <p class="section-label">TODAY'S PRACTICE</p>
+                <h2>Level <span id="level-number">1</span></h2>
+              </div>
+              <div class="level-progress">
+                <span id="question-count">Note 1 of 10</span>
+                <div class="progress-track" role="progressbar" aria-label="Level progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
+                  <span id="progress-fill"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="target-panel">
+              <p class="section-label">PLAY THIS NOTE</p>
+              <h2 class="target-note" id="target-note">C4</h2>
+              <p class="target-hint">Find it on your piano and play one clear note.</p>
+              <div class="keyboard" id="keyboard" role="img" aria-label="Two-octave piano keyboard highlighting the target note"></div>
+            </div>
+
+            <div class="play-controls">
+              <button class="play-button" id="record-button" type="button" disabled>
+                <span class="mic-icon" aria-hidden="true">●</span>
+                <span id="record-label">Connecting...</span>
+              </button>
+              <p class="record-hint" id="record-hint">Waiting for the practice server.</p>
+            </div>
+          </section>
+
+          <aside class="buddy-card" aria-label="Music buddy feedback">
+            <div class="buddy-avatar" aria-hidden="true">
+              <span class="buddy-spark spark-one">✦</span>
+              <span class="buddy-face">♫</span>
+              <span class="buddy-spark spark-two">✦</span>
+            </div>
+            <p class="buddy-name">Pip the music buddy</p>
+            <div class="speech-bubble" id="feedback" aria-live="polite">
+              <p class="feedback-title" id="feedback-title">Your piano is waiting!</p>
+              <p id="feedback-message">Tap “Start playing” when you're ready. Every try helps your ears grow stronger.</p>
+            </div>
+            <div class="earned-stars" aria-label="Latest star reward">
+              <span class="section-label">LATEST REWARD</span>
+              <span id="note-stars" class="star-row">☆☆☆</span>
+            </div>
+            <p class="progress-note">Your stars and level are saved on this device.</p>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="page-footer">
+        <span>One note at a time. You've got this!</span>
+        <span>Microphone audio is sent to your local practice server.</span>
+      </footer>
+    </div>
+  </body>
+</html>
