@@ -22,7 +22,7 @@ Beginner child pianists practicing alone get no immediate, reliable, encouraging
 **Out of scope**
 - Polyphonic (chords) detection
 - MIDI keyboard input
-- User accounts and databases (progress is stored in the browser)
+- Required user accounts or database (core progress works in browser `localStorage`; Supabase auth and song sync are optional)
 - CREPE model (listed as future work)
 
 ## 3. System Overview
@@ -43,7 +43,7 @@ Browser (mic capture)  ->  Backend API (FastAPI or Flask)  ->  Browser (game fee
    - **Basic Pitch** predicts note onsets and pitches directly, so each note is judged once.
    - **pYIN** outputs a frame-by-frame f0 track and voiced probabilities (not discrete notes). Isolate note segments with onset gating (`librosa.onset.onset_detect`), then per segment use the **median pitch** as the note estimate and the **mean voiced probability** as confidence.
 4. **Decision**: Convert detected pitch to the nearest MIDI note. Mark **correct** if the **pitch class** (note name, ignoring octave) matches the target **and** confidence is above a threshold. If confidence is below the threshold, respond **"try again"**, never "wrong". Comparing pitch class avoids octave errors caused by harmonics.
-5. **Game feedback**: 1 to 3 stars per level (always at least 1). The mascot reacts with positive wording. Progress is kept in the browser (e.g. localStorage); no accounts or database.
+5. **Game feedback**: 1 to 3 stars per note (always at least 1). Pip reacts with positive wording and matching expressions. Progress is kept in the browser (`localStorage`), with optional Supabase sync for song progress.
 
 ### Pitch detection methods
 
@@ -131,7 +131,9 @@ threshold. CSV metric values are fractions from 0 to 1; the console table uses
 percentages.
 
 See [evaluation/RESULTS.md](evaluation/RESULTS.md) for the results template,
-notes about the current dataset, and the reproduction guide. Python 3.11 is
+notes about the current dataset, and the reproduction guide. A threshold-sweep
+output is stored in `evaluation/results/metrics.csv`, while the written
+findings in `evaluation/RESULTS.md` are still pending. Python 3.11 is
 recommended for this project; on native Windows, use 64-bit Python 3.11.
 Basic Pitch requires TensorFlow `<2.15.1`; Python 3.12 did not resolve in the
 Windows environment used to test this project.
@@ -232,12 +234,17 @@ Endpoints:
 ### Frontend prototype
 
 The static frontend in `frontend/` records a short microphone clip, sends it to
-the local backend, displays encouraging feedback, awards one to three stars
-for each completed note, and saves level progress in browser local storage.
+the local backend, displays encouraging feedback from Pip (with expression
+sprites under `frontend/assets/pip/`), awards one to three stars for each
+completed note, and saves level progress in browser local storage. It also
+includes a **Songs** mode (with a live melody strip), a clickable two-octave
+piano keyboard and **Hear it** button using synthesized Web Audio tones (usable
+even when the backend is offline), and a **Space** shortcut to start listening.
 Only use audible sound near the computer's microphone: the app cannot read
 digital audio from another app or from headphones. The default setup expects
 the frontend and backend to run on the same computer. In a second terminal,
-from the repository root, start the frontend:
+from the repository root, start the frontend (no virtual environment required,
+though `.venv` works too):
 
 **macOS** (with `.venv` activated):
 
@@ -268,17 +275,48 @@ activating it, use
 `.\.venv\Scripts\python.exe -m pip install -r evaluation\requirements.txt`.
 Run the evaluation commands above from the repository root.
 
-## 8. Suggested Repository Layout
+### Supabase accounts and song progress
+
+The optional account and public-domain song feature uses Supabase email/password
+authentication.
+
+1. Create a Supabase project.
+2. In Supabase SQL Editor, run `supabase/migrations/202612240001_initial.sql`.
+3. In Authentication > Providers, enable Email.
+4. Copy the project URL and anonymous/public key.
+5. Copy `frontend/supabase-config.example.js` to
+   `frontend/supabase-config.js` and replace the placeholder values.
+6. Restart the static frontend server.
+
+The public-domain songs are currently pitch-only: Twinkle, Twinkle, Little Star;
+Mary Had a Little Lamb; and Ode to Joy. The database stores per-user completed
+note counts and stars. The anon key is intentionally public; row-level security
+in the migration prevents users from reading or changing another user's
+progress.
+
+## 8. Repository Layout
 
 ```
 pianoodle/
   backend/
     app/            # API routes, preprocessing, decision logic
-    models/         # pYIN and Basic Pitch wrappers
-  frontend/         # mic capture, levels, stars, mascot UI
+    models/         # Basic Pitch wrapper
+    tests/          # Backend unit and API tests
+  frontend/
+    assets/pip/     # Pip mascot avatar and expression sprites
+    vendor/         # Bundled Supabase browser client
+    index.html      # App markup
+    styles.css      # Design system and responsive styles
+    app.js          # Mic capture, Web Audio piano, levels, songs, Pip UI
+    supabase-config.example.js
   evaluation/
-    data/           # clips + noisy/low-quality variants
-    scripts/        # run both methods, compute metrics
+    data/           # Clean clips + manifest (noisy/ is gitignored)
+    results/        # Threshold-sweep metrics CSV
+    scripts/        # Dataset, augmentation, prediction, and metrics scripts
+    tests/          # Evaluation script tests
+    RESULTS.md      # Findings template and reproduction guide
+  supabase/
+    migrations/     # Database schema and row-level security policies
   README.md
 ```
 
@@ -306,10 +344,10 @@ pianoodle/
 - **Never show a harsh "wrong" when uncertain.** Low confidence maps to "try again".
 - **Compare pitch classes, not octaves.**
 - Every level result gives **at least 1 star**; mascot wording is always positive and encouraging.
-- Keep it simple: no auth, no database, no polyphony.
+- Keep it simple: core practice works offline from any account/database (Supabase sync is optional), and playing is monophonic only.
 - Keep the backend stateless; one clip in, one JSON result out. Suggested response shape:
   ```json
-  { "detected_note": "C", "midi": 60, "confidence": 0.91, "result": "correct | try_again" }
+  { "detected_note": "C", "midi": 60, "confidence": 0.91, "result": "correct | try_again | incorrect" }
   ```
   (Use `"incorrect"` only when confidence is high and the pitch class clearly differs.)
 - Keep latency low (short audio windows, avoid heavy per-request model loading: load models once at startup).
