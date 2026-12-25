@@ -2,3 +2,6 @@
 __pycache__/
 *.py[cod]
 .pytest_cache/
+evaluation/data/noisy/
+frontend/supabase-config.js
+.venv310/

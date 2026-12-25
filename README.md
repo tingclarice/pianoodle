@@ -22,7 +22,7 @@ Beginner child pianists practicing alone get no immediate, reliable, encouraging
 **Out of scope**
 - Polyphonic (chords) detection
 - MIDI keyboard input
-- User accounts and databases (progress is stored in the browser)
+- Required user accounts or database (core progress works in browser `localStorage`; Supabase auth and song sync are optional)
 - CREPE model (listed as future work)
 
 ## 3. System Overview
@@ -43,7 +43,7 @@ Browser (mic capture)  ->  Backend API (FastAPI or Flask)  ->  Browser (game fee
    - **Basic Pitch** predicts note onsets and pitches directly, so each note is judged once.
    - **pYIN** outputs a frame-by-frame f0 track and voiced probabilities (not discrete notes). Isolate note segments with onset gating (`librosa.onset.onset_detect`), then per segment use the **median pitch** as the note estimate and the **mean voiced probability** as confidence.
 4. **Decision**: Convert detected pitch to the nearest MIDI note. Mark **correct** if the **pitch class** (note name, ignoring octave) matches the target **and** confidence is above a threshold. If confidence is below the threshold, respond **"try again"**, never "wrong". Comparing pitch class avoids octave errors caused by harmonics.
-5. **Game feedback**: 1 to 3 stars per level (always at least 1). The mascot reacts with positive wording. Progress is kept in the browser (e.g. localStorage); no accounts or database.
+5. **Game feedback**: 1 to 3 stars per note (always at least 1). Pip reacts with positive wording and matching expressions. Progress is kept in the browser (`localStorage`), with optional Supabase sync for song progress.
 
 ### Pitch detection methods
 
@@ -80,7 +80,7 @@ Properties: partially observable, single-agent, stochastic, episodic per note / 
 
 ## 7. Evaluation Method
 
-Use a balanced dataset of single acoustic piano notes with ground-truth labels drawn from public datasets — the keyboard (acoustic) subset of NSynth (Engel et al., 2017) and the University of Iowa Musical Instrument Samples — selecting 10 clips per note across two octaves (C3 to B4, 24 notes, 240 clean clips) with varying key velocity. Generate noisy versions at 20, 10, and 5 dB SNR plus a low-quality microphone version (band-pass filtering, mild clipping, reduced sample rate) of every clip. Run both methods on the **exact same clips**.
+The evaluation scripts target 24 notes across C4–B5. The currently committed manifest has six clips per note (144 clean clips), selected from NSynth's acoustic and electronic keyboard sources. It is pitch-balanced but its current source mix is not balanced (102 electronic, 42 acoustic). The NSynth selector now balances both sources within each pitch when generating a new set. Generate noisy versions at 20, 10, and 5 dB SNR plus a low-quality microphone version of every clip, then run both methods on the **exact same clips**. The University of Iowa samples and the originally proposed 10 clips per note from C3–B4 are not currently in the committed evaluation set.
 
 Metrics:
 1. **Pitch-class accuracy**: % of clips where the detected note name (ignoring octave) matches ground truth.
@@ -100,8 +100,8 @@ and exits with a nonzero status if the counts are unbalanced.
 
 `evaluation/scripts/select_nsynth.py` downloads and caches the NSynth test
 split outside the repository by default (`~/.cache/pianoodle/`), then selects
-an equal, maximum-available number of acoustic and electronic keyboard clips
-for MIDI 60–83 (synthetic keyboards are excluded). It writes mono WAVs and a
+the maximum equal number of acoustic and electronic keyboard clips for every
+MIDI pitch 60–83 (synthetic keyboards are excluded). It writes mono WAVs and a
 manifest with an `instrument_source` column, and prints source counts per note.
 Use `--nsynth-dir` to provide an existing extracted dataset or `--cache-dir` to
 change the download cache. The archive is available manually from
@@ -130,44 +130,99 @@ either no note was detected, the pitch class differs, or confidence is below
 threshold. CSV metric values are fractions from 0 to 1; the console table uses
 percentages.
 
-Create and activate a project environment before installing dependencies. This
-avoids accidentally installing into or running from a different environment
-(for example, Conda's `base`):
-
-```sh
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install librosa basic-pitch numpy scipy soundfile tqdm
-```
+See [evaluation/RESULTS.md](evaluation/RESULTS.md) for the results template,
+notes about the current dataset, and the reproduction guide. A threshold-sweep
+output is stored in `evaluation/results/metrics.csv`, while the written
+findings in `evaluation/RESULTS.md` are still pending. Python 3.11 is
+recommended for this project; on native Windows, use 64-bit Python 3.11.
+Basic Pitch requires TensorFlow `<2.15.1`; Python 3.12 did not resolve in the
+Windows environment used to test this project.
 
 Run the evaluation from the repository root:
 
 ```sh
 python evaluation/scripts/select_nsynth.py
+python evaluation/scripts/augment.py --manifest evaluation/data/clips/manifest.csv
+python evaluation/scripts/run_predictions.py --manifest evaluation/data/noisy/manifest.csv --output evaluation/data/noisy/predictions.csv
+python evaluation/scripts/compute_metrics.py --manifest evaluation/data/noisy/manifest.csv --predictions evaluation/data/noisy/predictions.csv --output evaluation/results/metrics.csv
+```
 
-python evaluation/scripts/augment.py \
-  --manifest evaluation/data/clips/manifest.csv
+On Windows PowerShell, either activate `.venv` first or use its interpreter
+explicitly and enter each command on one line:
 
-python evaluation/scripts/run_predictions.py \
-  --manifest evaluation/data/noisy/manifest.csv \
-  --output evaluation/data/noisy/predictions.csv
-
-python evaluation/scripts/compute_metrics.py \
-  --manifest evaluation/data/noisy/manifest.csv \
-  --predictions evaluation/data/noisy/predictions.csv \
-  --output evaluation/results/metrics.csv
+```powershell
+.\.venv\Scripts\python.exe evaluation\scripts\select_nsynth.py
+.\.venv\Scripts\python.exe evaluation\scripts\augment.py --manifest evaluation\data\clips\manifest.csv
+.\.venv\Scripts\python.exe evaluation\scripts\run_predictions.py --manifest evaluation\data\noisy\manifest.csv --output evaluation\data\noisy\predictions.csv
+.\.venv\Scripts\python.exe evaluation\scripts\compute_metrics.py --manifest evaluation\data\noisy\manifest.csv --predictions evaluation\data\noisy\predictions.csv --output evaluation\results\metrics.csv
 ```
 
 ### Backend prototype
 
 The FastAPI backend prototype lives in `backend/`. It loads the Basic Pitch model once at startup, converts uploaded audio to normalized mono WAV via `ffmpeg`, compares pitch classes (`MIDI % 12`), and returns `"try_again"` whenever confidence falls below the configurable threshold.
 
-Install dependencies and start the server from the repository root:
+### Set up and run locally (macOS and Windows)
+
+These steps run both the backend and frontend on one computer. Clone the
+repository and open a terminal in its root folder. Install Python 3.11 and
+FFmpeg first:
+
+**macOS (Terminal with Homebrew):**
 
 ```sh
+brew install python@3.11 ffmpeg
+git clone https://github.com/tingclarice/pianoodle.git
+cd pianoodle
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
 python -m pip install -r backend/requirements.txt
-CONFIDENCE_THRESHOLD=0.5 uvicorn backend.app.main:app --reload
+ffmpeg -version
 ```
+
+**Windows (PowerShell):**
+
+```powershell
+winget install --id Python.Python.3.11 --exact
+winget install --id Gyan.FFmpeg.Essentials --exact --source winget
+```
+
+After installation, restart PowerShell/VS Code so the updated PATH is loaded.
+Then clone the repository and create the environment:
+
+```powershell
+git clone https://github.com/tingclarice/pianoodle.git
+cd pianoodle
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+ffmpeg -version
+```
+
+If `ffmpeg -version` is not recognized, reopen the terminal first. The backend
+cannot process recordings until FFmpeg is installed and available on PATH.
+
+Start the backend from the repository root. Keep this terminal open:
+
+**macOS** (with `.venv` activated):
+
+```sh
+python -m uvicorn backend.app.main:app --reload
+```
+
+**Windows (PowerShell):**
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.app.main:app --reload
+```
+
+The confidence threshold defaults to `0.5`. To override it, set
+`CONFIDENCE_THRESHOLD` before starting Uvicorn (`export
+CONFIDENCE_THRESHOLD=0.5` in macOS Terminal, or
+`$env:CONFIDENCE_THRESHOLD = "0.5"` in PowerShell).
+
+Open [http://127.0.0.1:8000/health](http://127.0.0.1:8000/health) and confirm
+the response contains `"model_loaded": true`.
 
 Endpoints:
 - `GET /health` — server status, model load state, and active `confidence_threshold`
@@ -176,17 +231,92 @@ Endpoints:
   { "detected_note": "C", "midi": 60, "confidence": 0.91, "result": "correct" }
   ```
 
-## 8. Suggested Repository Layout
+### Frontend prototype
+
+The static frontend in `frontend/` records a short microphone clip, sends it to
+the local backend, displays encouraging feedback from Pip (with expression
+sprites under `frontend/assets/pip/`), awards one to three stars for each
+completed note, and saves level progress in browser local storage. It also
+includes a **Songs** mode (with a live melody strip), a clickable two-octave
+piano keyboard and **Hear it** button using synthesized Web Audio tones (usable
+even when the backend is offline), and a **Space** shortcut to start listening.
+Only use audible sound near the computer's microphone: the app cannot read
+digital audio from another app or from headphones. The default setup expects
+the frontend and backend to run on the same computer. In a second terminal,
+from the repository root, start the frontend (no virtual environment required,
+though `.venv` works too):
+
+**macOS** (with `.venv` activated):
+
+```sh
+python -m http.server 5500 --directory frontend
+```
+
+```powershell
+.\.venv\Scripts\python.exe -m http.server 5500 --directory frontend
+```
+
+Open [http://localhost:5500](http://localhost:5500) and allow microphone access
+when the browser asks. If needed, allow microphone access for the browser in
+macOS Privacy & Security settings or Windows Privacy & security settings. Play
+one clear, sustained note near the computer's microphone; the page listens for
+about two seconds after you click **Start playing**. The first prediction may
+take longer while the model warms up. Keep the backend terminal running.
+
+For **evaluation only**, install the additional packages into the same active
+`.venv`:
+
+```sh
+python -m pip install -r evaluation/requirements.txt
+```
+
+The same command works in PowerShell after activating `.venv`; without
+activating it, use
+`.\.venv\Scripts\python.exe -m pip install -r evaluation\requirements.txt`.
+Run the evaluation commands above from the repository root.
+
+### Supabase accounts and song progress
+
+The optional account and public-domain song feature uses Supabase email/password
+authentication.
+
+1. Create a Supabase project.
+2. In Supabase SQL Editor, run `supabase/migrations/202612240001_initial.sql`.
+3. In Authentication > Providers, enable Email.
+4. Copy the project URL and anonymous/public key.
+5. Copy `frontend/supabase-config.example.js` to
+   `frontend/supabase-config.js` and replace the placeholder values.
+6. Restart the static frontend server.
+
+The public-domain songs are currently pitch-only: Twinkle, Twinkle, Little Star;
+Mary Had a Little Lamb; and Ode to Joy. The database stores per-user completed
+note counts and stars. The anon key is intentionally public; row-level security
+in the migration prevents users from reading or changing another user's
+progress.
+
+## 8. Repository Layout
 
 ```
 pianoodle/
   backend/
     app/            # API routes, preprocessing, decision logic
-    models/         # pYIN and Basic Pitch wrappers
-  frontend/         # mic capture, levels, stars, mascot UI
+    models/         # Basic Pitch wrapper
+    tests/          # Backend unit and API tests
+  frontend/
+    assets/pip/     # Pip mascot avatar and expression sprites
+    vendor/         # Bundled Supabase browser client
+    index.html      # App markup
+    styles.css      # Design system and responsive styles
+    app.js          # Mic capture, Web Audio piano, levels, songs, Pip UI
+    supabase-config.example.js
   evaluation/
-    data/           # clips + noisy/low-quality variants
-    scripts/        # run both methods, compute metrics
+    data/           # Clean clips + manifest (noisy/ is gitignored)
+    results/        # Threshold-sweep metrics CSV
+    scripts/        # Dataset, augmentation, prediction, and metrics scripts
+    tests/          # Evaluation script tests
+    RESULTS.md      # Findings template and reproduction guide
+  supabase/
+    migrations/     # Database schema and row-level security policies
   README.md
 ```
 
@@ -214,10 +344,10 @@ pianoodle/
 - **Never show a harsh "wrong" when uncertain.** Low confidence maps to "try again".
 - **Compare pitch classes, not octaves.**
 - Every level result gives **at least 1 star**; mascot wording is always positive and encouraging.
-- Keep it simple: no auth, no database, no polyphony.
+- Keep it simple: core practice works offline from any account/database (Supabase sync is optional), and playing is monophonic only.
 - Keep the backend stateless; one clip in, one JSON result out. Suggested response shape:
   ```json
-  { "detected_note": "C", "midi": 60, "confidence": 0.91, "result": "correct | try_again" }
+  { "detected_note": "C", "midi": 60, "confidence": 0.91, "result": "correct | try_again | incorrect" }
   ```
   (Use `"incorrect"` only when confidence is high and the pitch class clearly differs.)
 - Keep latency low (short audio windows, avoid heavy per-request model loading: load models once at startup).

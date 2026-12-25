@@ -192,23 +192,42 @@ def select_examples(
     examples: dict[int, list[NsynthExample]],
 ) -> list[tuple[NsynthExample, str]]:
     """Select the maximum equal count available across acoustic/electronic sources."""
-    counts = {midi: len(examples[midi]) for midi in TARGET_MIDI_NOTES}
+    grouped_examples = {
+        midi: {
+            source: [
+                example
+                for example in examples[midi]
+                if example.instrument_source == source
+            ]
+            for source in INSTRUMENT_SOURCES
+        }
+        for midi in TARGET_MIDI_NOTES
+    }
+    clips_per_source_note = min(
+        len(grouped_examples[midi][source])
+        for midi in TARGET_MIDI_NOTES
+        for source in INSTRUMENT_SOURCES
+    )
 
-    clips_per_note = min(counts.values())
-    if clips_per_note == 0:
-        missing_notes = ", ".join(
-            f"{note_name(midi)} ({count})"
-            for midi, count in counts.items()
-            if count == 0
+    if clips_per_source_note == 0:
+        missing_groups = ", ".join(
+            f"{note_name(midi)} {source}"
+            for midi in TARGET_MIDI_NOTES
+            for source in INSTRUMENT_SOURCES
+            if not grouped_examples[midi][source]
         )
         raise ValueError(
-            "Cannot build a balanced set: no acoustic or electronic keyboard examples for "
-            f"{missing_notes}."
+            "Cannot build a source-balanced set: no keyboard examples for "
+            f"{missing_groups}."
         )
 
     selected: list[tuple[NsynthExample, str]] = []
     for midi in TARGET_MIDI_NOTES:
-        note_examples = examples[midi][:clips_per_note]
+        note_examples = [
+            example
+            for source in INSTRUMENT_SOURCES
+            for example in grouped_examples[midi][source][:clips_per_source_note]
+        ]
         source_counts = Counter(example.instrument_source for example in note_examples)
         print(
             f"{note_name(midi):<4} acoustic {source_counts['acoustic']:<2} "
@@ -216,7 +235,10 @@ def select_examples(
         )
         for example in note_examples:
             selected.append((example, note_name(midi)))
-    print(f"Selecting {clips_per_note} clip(s) per note ({len(selected)} total).")
+    print(
+        f"Selecting {clips_per_source_note} clip(s) per source and note "
+        f"({len(selected)} total)."
+    )
     return selected
 
 
