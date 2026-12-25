@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import shutil
 import subprocess
 import wave
 from pathlib import Path
 
 import numpy as np
 
-from backend.app.config import DEFAULT_SAMPLE_RATE
+from .config import DEFAULT_SAMPLE_RATE
 
 NORMALIZATION_PEAK = 0.95
 PCM16_MAX = 32767.0
@@ -39,13 +40,37 @@ def _normalize_mono_wav_in_place(wav_path: Path) -> None:
         writer.writeframes(normalized_bytes)
 
 
+def _is_ready_mono_pcm16_wav(wav_path: Path, sample_rate: int) -> bool:
+    """Return True if wav_path is already 16-bit mono PCM WAV at sample_rate."""
+    try:
+        with wave.open(str(wav_path), "rb") as reader:
+            return (
+                reader.getnchannels() == 1
+                and reader.getsampwidth() == 2
+                and reader.getframerate() == sample_rate
+                and reader.getnframes() > 0
+            )
+    except (wave.Error, EOFError, OSError):
+        return False
+
+
 def preprocess_audio_to_mono_wav(
     input_path: Path,
     output_path: Path,
     sample_rate: int = DEFAULT_SAMPLE_RATE,
     ffmpeg_bin: str = "ffmpeg",
 ) -> Path:
-    """Convert any ffmpeg-supported audio file to peak-normalized mono PCM WAV."""
+    """Convert any audio file to peak-normalized mono 16-bit PCM WAV.
+
+    If input_path is already a valid 16-bit mono PCM WAV at sample_rate,
+    normalize it directly without invoking ffmpeg (so serverless hosts like
+    Vercel work without an ffmpeg binary).
+    """
+    if _is_ready_mono_pcm16_wav(input_path, sample_rate):
+        shutil.copyfile(input_path, output_path)
+        _normalize_mono_wav_in_place(output_path)
+        return output_path
+
     command = [
         ffmpeg_bin,
         "-y",

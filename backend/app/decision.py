@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Literal
 
-from backend.app.config import validate_confidence_threshold
+from .config import validate_confidence_threshold
 
 NOTE_NAMES: tuple[str, ...] = (
     "C",

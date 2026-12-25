@@ -161,3 +161,28 @@ def test_endpoint_rejects_invalid_target_note_and_empty_audio() -> None:
             data={"target_note": "C4"},
         )
         assert empty_audio.status_code == 400
+
+
+def test_endpoint_accepts_ready_mono_wav_without_ffmpeg() -> None:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(22_050)
+        samples = [int(0.2 * 32767 * math.sin(2 * math.pi * 261.63 * i / 22_050)) for i in range(4410)]
+        wf.writeframes(struct.pack(f"<{len(samples)}h", *samples))
+
+    detector = StubDetector(midi=60, confidence=0.9)
+    settings = Settings(confidence_threshold=0.5, ffmpeg_bin="nonexistent-ffmpeg-binary")
+    app = create_app(detector=detector, settings=settings)
+
+    with TestClient(app) as client:
+        resp = client.post(
+            "/api/evaluate-note",
+            files={"audio": ("clip.wav", buf.getvalue(), "audio/wav")},
+            data={"target_note": "C4"},
+        )
+        assert resp.status_code == 200
+        assert resp.json()["result"] == "correct"
+        assert detector.last_channels == 1
+        assert detector.last_sample_rate == 22_050
