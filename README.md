@@ -56,7 +56,7 @@ Basic Pitch was chosen over CREPE because it is lightweight to host and provides
 
 **Deployment rule:** Basic Pitch is deployed if it has higher pitch-class accuracy **and** lower FNR (especially in noisy conditions) with acceptable latency. Otherwise use pYIN.
 
-## 4. Suggested Tech Stack
+## 4. Tech Stack
 
 - **Backend:** Python, FastAPI (or Flask), `librosa`, `basic-pitch`, `ffmpeg`
 - **Frontend:** Web app using Web Audio API / MediaRecorder (framework is the team's choice; keep it simple)
