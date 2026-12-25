@@ -1,10 +1,11 @@
-"""FastAPI backend prototype for Pianoodle note evaluation."""
+"""FastAPI backend for Pianoodle note evaluation."""
 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
+import sys
 import tempfile
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -12,17 +13,43 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from backend.app.config import Settings, validate_confidence_threshold
-from backend.app.decision import (
+from .config import Settings, validate_confidence_threshold
+from .decision import (
     EvaluationVerdict,
     evaluate_note,
     parse_target_pitch_class,
 )
-from backend.app.preprocessing import (
+from .preprocessing import (
     AudioPreprocessingError,
     preprocess_audio_to_mono_wav,
 )
-from backend.models.basic_pitch import BasicPitchDetector, PitchDetector
+
+# Support both `uvicorn backend.app.main:app` (repo root) and Vercel with
+# Root Directory set to `backend/`.
+try:
+    from backend.models.basic_pitch import PitchDetector
+except ImportError:
+    _backend_root = str(Path(__file__).resolve().parent.parent)
+    if _backend_root not in sys.path:
+        sys.path.insert(0, _backend_root)
+    from models.basic_pitch import PitchDetector  # type: ignore[no-redef]
+
+
+def _load_default_detector() -> PitchDetector:
+    """Prefer the lightweight ONNX detector when available; fall back to Basic Pitch."""
+    try:
+        from backend.models.basic_pitch_onnx import BasicPitchOnnxDetector
+    except ImportError:
+        from models.basic_pitch_onnx import BasicPitchOnnxDetector  # type: ignore[no-redef]
+
+    try:
+        return BasicPitchOnnxDetector()
+    except RuntimeError:
+        try:
+            from backend.models.basic_pitch import BasicPitchDetector
+        except ImportError:
+            from models.basic_pitch import BasicPitchDetector  # type: ignore[no-redef]
+        return BasicPitchDetector()
 
 
 class EvaluateNoteResponse(BaseModel):
@@ -39,10 +66,15 @@ def create_app(
     """Create the FastAPI app and load the Basic Pitch model once at startup."""
     app_settings = settings or Settings.from_env()
 
+    def _ensure_state(app: FastAPI) -> None:
+        if getattr(app.state, "settings", None) is None:
+            app.state.settings = app_settings
+        if getattr(app.state, "detector", None) is None:
+            app.state.detector = detector if detector is not None else _load_default_detector()
+
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        app.state.settings = app_settings
-        app.state.detector = detector if detector is not None else BasicPitchDetector()
+        _ensure_state(app)
         yield
 
     app = FastAPI(
@@ -58,8 +90,13 @@ def create_app(
         allow_headers=["*"],
     )
 
+    @app.get("/")
+    def root() -> dict[str, str]:
+        return {"service": "pianoodle-backend", "status": "ok"}
+
     @app.get("/health")
     def health(request: Request) -> dict[str, object]:
+        _ensure_state(request.app)
         active_settings: Settings = request.app.state.settings
         return {
             "status": "ok",
@@ -74,6 +111,7 @@ def create_app(
         target_note: str = Form(...),
         confidence_threshold: float | None = Form(default=None),
     ) -> EvaluateNoteResponse:
+        _ensure_state(request.app)
         active_settings: Settings = request.app.state.settings
         active_detector: PitchDetector = request.app.state.detector
 

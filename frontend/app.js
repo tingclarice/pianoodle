@@ -461,59 +461,128 @@ function setListenProgress(active) {
   elements.listenFill.style.width = "100%";
 }
 
-function getRecorderOptions() {
-  const supportedTypes = [
-    "audio/webm;codecs=opus",
-    "audio/webm",
-    "audio/ogg;codecs=opus",
-  ];
-  const mimeType = supportedTypes.find((type) => MediaRecorder.isTypeSupported(type));
-  return mimeType ? { mimeType } : undefined;
+const TARGET_SAMPLE_RATE = 22050;
+
+function resampleToTarget(samples, sourceRate, targetRate) {
+  if (sourceRate === targetRate || samples.length === 0) {
+    return samples;
+  }
+  const newLength = Math.max(1, Math.round((samples.length * targetRate) / sourceRate));
+  const result = new Float32Array(newLength);
+  const ratio = (samples.length - 1) / Math.max(1, newLength - 1);
+  for (let i = 0; i < newLength; i += 1) {
+    const pos = i * ratio;
+    const left = Math.floor(pos);
+    const right = Math.min(samples.length - 1, left + 1);
+    const frac = pos - left;
+    result[i] = samples[left] * (1 - frac) + samples[right] * frac;
+  }
+  return result;
+}
+
+function encodeMonoWav(samples, sampleRate) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const writeString = (offset, text) => {
+    for (let i = 0; i < text.length; i += 1) {
+      view.setUint8(offset + i, text.charCodeAt(i));
+    }
+  };
+
+  writeString(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  writeString(8, "WAVE");
+  writeString(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeString(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+
+  let offset = 44;
+  for (let i = 0; i < samples.length; i += 1) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+  return new Blob([buffer], { type: "audio/wav" });
 }
 
 function recordClip(stream) {
   return new Promise((resolve, reject) => {
-    let recorder;
-    const chunks = [];
-
-    try {
-      recorder = new MediaRecorder(stream, getRecorderOptions());
-    } catch (_error) {
-      reject(new Error("This browser can't record microphone audio. Try Chrome, Edge, or Firefox."));
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      reject(new Error("This browser can't record microphone audio. Try Chrome, Edge, Safari, or Firefox."));
       return;
     }
 
-    recorder.addEventListener("dataavailable", (event) => {
-      if (event.data.size > 0) {
-        chunks.push(event.data);
+    const ctx = new AudioCtx();
+    const source = ctx.createMediaStreamSource(stream);
+    const processor = ctx.createScriptProcessor(4096, 1, 1);
+    const silence = ctx.createGain();
+    silence.gain.value = 0;
+    const chunks = [];
+    let totalSamples = 0;
+    let finished = false;
+
+    processor.addEventListener("audioprocess", (event) => {
+      if (finished) {
+        return;
       }
+      const input = event.inputBuffer.getChannelData(0);
+      chunks.push(new Float32Array(input));
+      totalSamples += input.length;
     });
-    recorder.addEventListener("error", () => reject(new Error("The recording stopped unexpectedly.")), { once: true });
-    recorder.addEventListener("stop", () => {
-      if (chunks.length === 0) {
+
+    const stopRecording = () => {
+      if (finished) {
+        return;
+      }
+      finished = true;
+      processor.disconnect();
+      source.disconnect();
+      silence.disconnect();
+      const sourceRate = ctx.sampleRate;
+      ctx.close().catch(() => {});
+
+      if (totalSamples === 0) {
         reject(new Error("No sound was heard. Check your microphone and try again."));
         return;
       }
-      resolve(new Blob(chunks, { type: recorder.mimeType || "audio/webm" }));
-    }, { once: true });
 
-    recorder.start();
+      const merged = new Float32Array(totalSamples);
+      let cursor = 0;
+      for (const chunk of chunks) {
+        merged.set(chunk, cursor);
+        cursor += chunk.length;
+      }
+      const resampled = resampleToTarget(merged, sourceRate, TARGET_SAMPLE_RATE);
+      resolve(encodeMonoWav(resampled, TARGET_SAMPLE_RATE));
+    };
+
+    source.connect(processor);
+    processor.connect(silence);
+    silence.connect(ctx.destination);
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
+
     elements.recordButton.dataset.recording = "true";
     elements.recordLabel.textContent = "Listening...";
     elements.recordHint.textContent = "Play and hold one clear note now.";
     setPipMood("focus");
     setListenProgress(true);
-    window.setTimeout(() => {
-      if (recorder.state === "recording") {
-        recorder.stop();
-      }
-    }, RECORDING_DURATION_MS);
+    window.setTimeout(stopRecording, RECORDING_DURATION_MS);
   });
 }
 
 async function evaluateRecording(blob) {
   const formData = new FormData();
-  const extension = blob.type.includes("ogg") ? "ogg" : "webm";
+  const extension = blob.type.includes("wav") ? "wav" : blob.type.includes("ogg") ? "ogg" : "webm";
   formData.append("audio", blob, `pianoodle-note.${extension}`);
   formData.append("target_note", currentTargetNote());
 
