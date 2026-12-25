@@ -1,6 +1,6 @@
 "use strict";
 
-const API_BASE_URL = "http://127.0.0.1:8000";
+const API_BASE_URL = (window.PIANOODLE_API_BASE_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
 const STORAGE_KEY = "pianoodle.practice.v1";
 const RECORDING_DURATION_MS = 2200;
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];

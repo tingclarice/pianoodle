@@ -1,0 +1,12 @@
+.git
+.venv
+.venv310
+.pytest_cache
+.vscode
+__pycache__
+**/__pycache__
+*.py[cod]
+evaluation
+frontend
+supabase
+README.md
