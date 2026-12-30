@@ -27,28 +27,21 @@ from .preprocessing import (
 # Support both `uvicorn backend.app.main:app` (repo root) and Vercel with
 # Root Directory set to `backend/`.
 try:
-    from backend.models.basic_pitch import PitchDetector
+    from backend.models.basic_pitch import BasicPitchDetector, PitchDetector
+    from backend.models.basic_pitch_onnx import BasicPitchOnnxDetector
 except ImportError:
     _backend_root = str(Path(__file__).resolve().parent.parent)
     if _backend_root not in sys.path:
         sys.path.insert(0, _backend_root)
-    from models.basic_pitch import PitchDetector  # type: ignore[no-redef]
+    from models.basic_pitch import BasicPitchDetector, PitchDetector  # type: ignore[no-redef]
+    from models.basic_pitch_onnx import BasicPitchOnnxDetector  # type: ignore[no-redef]
 
 
 def _load_default_detector() -> PitchDetector:
     """Prefer the lightweight ONNX detector when available; fall back to Basic Pitch."""
     try:
-        from backend.models.basic_pitch_onnx import BasicPitchOnnxDetector
-    except ImportError:
-        from models.basic_pitch_onnx import BasicPitchOnnxDetector  # type: ignore[no-redef]
-
-    try:
         return BasicPitchOnnxDetector()
     except RuntimeError:
-        try:
-            from backend.models.basic_pitch import BasicPitchDetector
-        except ImportError:
-            from models.basic_pitch import BasicPitchDetector  # type: ignore[no-redef]
         return BasicPitchDetector()
 
 

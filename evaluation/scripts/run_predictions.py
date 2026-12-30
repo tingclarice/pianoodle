@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import math
 import statistics
+import sys
 import time
 from pathlib import Path
-from typing import Any, Protocol
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from backend.models.basic_pitch import BasicPitchDetector, PitchDetector
+from evaluation.scripts.common import read_manifest, write_csv
 
 
 SAMPLE_RATE = 22_050
@@ -19,14 +25,6 @@ PREDICTION_FIELDS = (
     "confidence",
     "latency_ms",
 )
-MANIFEST_FIELDS = ("filename", "true_note", "true_midi")
-
-
-class Detector(Protocol):
-    """Pitch detector interface shared by the evaluation models."""
-
-    def detect(self, audio_path: Path) -> tuple[int | None, float]:
-        """Return the nearest MIDI note and confidence, or None if undetected."""
 
 
 class PyinDetector:
@@ -87,84 +85,7 @@ class PyinDetector:
         return midi, confidence
 
 
-class BasicPitchDetector:
-    """Basic Pitch detector with its model loaded once at startup."""
-
-    def __init__(self) -> None:
-        try:
-            from basic_pitch import ICASSP_2022_MODEL_PATH
-            from basic_pitch.inference import Model, predict
-        except ImportError as exc:
-            raise RuntimeError(
-                "Basic Pitch requires basic-pitch; install it with `pip install basic-pitch`."
-            ) from exc
-
-        self._model: Any = Model(ICASSP_2022_MODEL_PATH)
-        self._predict = predict
-
-    def detect(self, audio_path: Path) -> tuple[int | None, float]:
-        _, _, note_events = self._predict(str(audio_path), self._model)
-        if not note_events:
-            return None, 0.0
-
-        _, _, midi, confidence, _ = max(note_events, key=lambda event: event[3])
-        return int(midi), float(confidence)
-
-
-def read_manifest(manifest_path: Path) -> list[dict[str, str]]:
-    """Read and validate the required manifest columns and clip paths."""
-    with manifest_path.open(newline="", encoding="utf-8") as manifest_file:
-        reader = csv.DictReader(manifest_file)
-        if reader.fieldnames is None:
-            raise ValueError(f"Manifest is empty: {manifest_path}")
-        missing_fields = set(MANIFEST_FIELDS) - set(reader.fieldnames)
-        if missing_fields:
-            raise ValueError(f"Manifest is missing columns: {', '.join(sorted(missing_fields))}")
-
-        rows: list[dict[str, str]] = []
-        seen_filenames: set[str] = set()
-        for line_number, row in enumerate(reader, start=2):
-            filename = (row["filename"] or "").strip()
-            if not filename:
-                raise ValueError(f"Manifest row {line_number} has an empty filename.")
-            if filename in seen_filenames:
-                raise ValueError(f"Manifest contains duplicate filename {filename!r}.")
-            seen_filenames.add(filename)
-
-            try:
-                true_midi = int(row["true_midi"])
-            except (TypeError, ValueError) as exc:
-                raise ValueError(f"Invalid true_midi on manifest row {line_number}.") from exc
-            if not 0 <= true_midi <= 127:
-                raise ValueError(f"true_midi must be in [0, 127] on manifest row {line_number}.")
-            true_note = (row["true_note"] or "").strip()
-            if not true_note:
-                raise ValueError(f"Manifest row {line_number} has an empty true_note.")
-            rows.append(
-                {
-                    "filename": filename,
-                    "true_note": true_note,
-                    "true_midi": str(true_midi),
-                    "condition": (row.get("condition") or "").strip() or "unspecified",
-                }
-            )
-
-    if not rows:
-        raise ValueError(f"Manifest has no clip rows: {manifest_path}")
-    return rows
-
-
-def resolve_audio_path(manifest_path: Path, filename: str) -> Path:
-    """Resolve relative clip names against the manifest directory."""
-    clip_path = Path(filename)
-    if not clip_path.is_absolute():
-        clip_path = manifest_path.parent / clip_path
-    if not clip_path.is_file():
-        raise FileNotFoundError(f"Audio clip listed in manifest does not exist: {clip_path}")
-    return clip_path
-
-
-def measure_detection(detector: Detector, audio_path: Path) -> tuple[int | None, float, float]:
+def measure_detection(detector: PitchDetector, audio_path: Path) -> tuple[int | None, float, float]:
     """Run one detector and return its result plus elapsed milliseconds."""
     start_time = time.perf_counter()
     midi, confidence = detector.detect(audio_path)
@@ -176,34 +97,21 @@ def measure_detection(detector: Detector, audio_path: Path) -> tuple[int | None,
     return midi, confidence, latency_ms
 
 
-def write_predictions(output_path: Path, rows: list[dict[str, str]]) -> None:
-    """Write all clip/model results to a predictions CSV."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", newline="", encoding="utf-8") as output_file:
-        writer = csv.DictWriter(output_file, fieldnames=PREDICTION_FIELDS)
-        writer.writeheader()
-        writer.writerows(rows)
-
-
 def run(manifest_path: Path, output_path: Path) -> None:
     """Run both detectors for every clip and save their predictions."""
-    manifest_rows = read_manifest(manifest_path)
-    clips = [
-        (row["filename"], resolve_audio_path(manifest_path, row["filename"]))
-        for row in manifest_rows
-    ]
-    detectors: tuple[tuple[str, Detector], ...] = (
+    manifest_rows = read_manifest(manifest_path, verify_files=True)
+    detectors: tuple[tuple[str, PitchDetector], ...] = (
         ("pyin", PyinDetector()),
         ("basic_pitch", BasicPitchDetector()),
     )
 
     predictions: list[dict[str, str]] = []
-    for filename, audio_path in clips:
+    for row in manifest_rows:
         for method, detector in detectors:
-            midi, confidence, latency_ms = measure_detection(detector, audio_path)
+            midi, confidence, latency_ms = measure_detection(detector, row.audio_path)
             predictions.append(
                 {
-                    "filename": filename,
+                    "filename": row.filename,
                     "method": method,
                     "pred_midi": "" if midi is None else str(midi),
                     "confidence": f"{confidence:.6f}",
@@ -211,7 +119,7 @@ def run(manifest_path: Path, output_path: Path) -> None:
                 }
             )
 
-    write_predictions(output_path, predictions)
+    write_csv(output_path, PREDICTION_FIELDS, predictions)
     print(f"Wrote {len(predictions)} predictions to {output_path}")
 
 
