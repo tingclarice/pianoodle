@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import os
 import re
+import sys
 from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from evaluation.scripts.common import midi_to_note, write_csv
+
 
 MANIFEST_FIELDS = ("filename", "true_note", "true_midi")
-NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 NATURAL_PITCH_CLASSES = {
     "C": 0,
     "D": 2,
@@ -50,7 +55,7 @@ def parse_clip_name(path: Path) -> ClipLabel | None:
     if not 0 <= midi <= 127:
         return None
 
-    canonical_note = f"{NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
+    canonical_note = midi_to_note(midi)
     return ClipLabel(path=path, midi=midi, note=canonical_note)
 
 
@@ -80,40 +85,31 @@ def collect_clips(input_dir: Path, target_notes: set[int]) -> tuple[list[ClipLab
 
 def write_manifest(output_path: Path, clips: list[ClipLabel]) -> None:
     """Write clip paths relative to the manifest location with their labels."""
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    with output_path.open("w", newline="", encoding="utf-8") as manifest_file:
-        writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
-        writer.writeheader()
-        for clip in clips:
-            writer.writerow(
-                {
-                    "filename": os.path.relpath(clip.path, output_path.parent),
-                    "true_note": clip.note,
-                    "true_midi": clip.midi,
-                }
-            )
+    rows = [
+        {
+            "filename": os.path.relpath(clip.path, output_path.parent),
+            "true_note": clip.note,
+            "true_midi": clip.midi,
+        }
+        for clip in clips
+    ]
+    write_csv(output_path, MANIFEST_FIELDS, rows)
 
 
 def report_balance(target_notes: list[int], clips: list[ClipLabel], start_octave: int) -> bool:
     """Print counts for every target note and return whether counts are balanced."""
     counts = Counter(clip.midi for clip in clips)
-    note_labels = {
-        midi: f"{NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
-        for midi in target_notes
-    }
     note_counts = [counts[midi] for midi in target_notes]
 
     print(f"Clip counts for C{start_octave}–B{start_octave + 1}:")
     for midi in target_notes:
-        print(f"  {note_labels[midi]:<4} {counts[midi]}")
+        print(f"  {midi_to_note(midi):<4} {counts[midi]}")
 
     balanced = bool(clips) and len(set(note_counts)) == 1
     if balanced:
         print(f"Balanced: {note_counts[0]} clip(s) per note.")
     else:
-        print("Imbalance detected:")
-        for midi in target_notes:
-            print(f"  {note_labels[midi]}: {counts[midi]} clip(s)")
+        print("Imbalance detected: clip counts per note differ.")
     return balanced
 
 

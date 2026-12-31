@@ -1,0 +1,1562 @@
+:root {
+  color-scheme: light;
+  --font-display: "Fredoka", "M PLUS 1p", system-ui, sans-serif;
+  --font-body: "M PLUS 1p", "Segoe UI", system-ui, sans-serif;
+
+  /* Bespoke storybook sheet-music paper bands */
+  --paper-ivory: #FDF9F2;
+  --paper-wisteria: #F2ECF9;
+  --paper-butter: #FAF1DB;
+  --paper-white: #FFFFFF;
+  --curtain-plum: #2A1947;
+
+  /* Deep mulberry print ink */
+  --ink: #231738;
+  --ink-soft: #5A4973;
+  --ink-hairline: rgba(35, 23, 56, 0.16);
+
+  /* Pip's velvet plum & bespoke storybook print inks */
+  --plum: #5C3B9B;
+  --plum-hover: #6D49B0;
+  --plum-lip: #3D236F;
+  --plum-soft: #EAE1F8;
+
+  --persimmon: #D64F3F;
+  --persimmon-lip: #9F3326;
+  --persimmon-soft: #FAE3DF;
+
+  --sakura: #E46F9E;
+  --sakura-soft: #F7D7E5;
+
+  --pine: #3E7C59;
+  --pine-lip: #29573D;
+  --pine-soft: #E4F0E8;
+
+  --ochre: #D89614;
+  --ochre-hover: #E5A520;
+  --ochre-lip: #9A6806;
+  --ochre-soft: #FCECC7;
+
+  --cornflower: #3D6FA8;
+  --cornflower-lip: #294E78;
+  --cornflower-soft: #E3EEF9;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  min-width: 320px;
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--paper-ivory);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+button,
+a {
+  font: inherit;
+  color: inherit;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid var(--plum);
+  outline-offset: 3px;
+}
+
+.band-inner {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 56px);
+}
+
+/* =========================================================
+   Topbar
+   ========================================================= */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  width: 100%;
+  background: rgba(253, 249, 242, 0.96);
+  border-bottom: 2px solid var(--ink);
+}
+
+.topbar-inner {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px clamp(20px, 4vw, 56px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.brand-avatar {
+  width: 34px;
+  height: 34px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--ink);
+}
+
+.brand-name {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.32rem;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.brand-note {
+  margin-left: 2px;
+  color: var(--plum);
+}
+
+.topnav {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 3vw, 34px);
+}
+
+.nav-link {
+  position: relative;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--ink-soft);
+  padding: 4px 2px;
+  transition: color 140ms ease;
+}
+
+.nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 2.5px;
+  background: var(--plum);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 160ms ease;
+}
+
+.nav-link:hover,
+.nav-link:focus-visible {
+  color: var(--ink);
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Primary tactile game-print button (used strictly once per band) */
+.cta-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1.05rem;
+  letter-spacing: 0.01em;
+  color: #FFFFFF;
+  background: var(--plum);
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  padding: 12px 24px;
+  box-shadow: 0 4px 0 var(--plum-lip);
+  transition: background-color 120ms ease, transform 90ms ease, box-shadow 90ms ease;
+  cursor: pointer;
+}
+
+.cta-primary:hover {
+  background: var(--plum-hover);
+}
+
+.cta-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--plum-lip);
+}
+
+.topbar-cta {
+  padding: 8px 18px;
+  font-size: 0.95rem;
+}
+
+/* =========================================================
+   Band 1: Hero Interactive Piano Stage
+   ========================================================= */
+.hero-band {
+  position: relative;
+  width: 100%;
+  background: var(--paper-ivory);
+  padding: clamp(34px, 5vw, 66px) 0 clamp(44px, 6vw, 76px);
+  border-bottom: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.hero-staff-bg {
+  position: absolute;
+  left: 0;
+  top: 44px;
+  width: 100%;
+  height: 220px;
+  color: rgba(92, 59, 155, 0.11);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hero-grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: clamp(28px, 4.5vw, 64px);
+}
+
+.hero-copy h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 4.8vw, 4.15rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.pip-word {
+  position: relative;
+  display: inline-block;
+  color: var(--plum);
+}
+
+.pip-squiggle {
+  position: absolute;
+  left: -2px;
+  right: -4px;
+  bottom: -6px;
+  width: calc(100% + 6px);
+  height: 14px;
+  color: var(--sakura);
+  pointer-events: none;
+}
+
+.hero-lead {
+  margin: 22px 0 0;
+  max-width: 48ch;
+  font-size: clamp(1.02rem, 1.35vw, 1.14rem);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.hero-actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 20px;
+}
+
+.hero-cta {
+  padding: 14px 28px;
+  font-size: 1.12rem;
+}
+
+.inline-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.96rem;
+  color: var(--ink);
+  padding: 6px 2px;
+  border-bottom: 2px dashed var(--plum);
+  transition: color 130ms ease, border-color 130ms ease;
+}
+
+.inline-action:hover {
+  color: var(--plum);
+  border-bottom-style: solid;
+}
+
+.inline-arrow {
+  display: inline-block;
+  transition: transform 150ms ease;
+}
+
+.inline-action:hover .inline-arrow {
+  transform: translateY(2px);
+}
+
+/* Interactive Toy Stage (open on paper, zero bento card wrapper) */
+.toy-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pip-live-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 16px;
+}
+
+.hero-pip-wrap {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: end center;
+}
+
+.hero-pip-sprite {
+  width: 154px;
+  height: 154px;
+  object-fit: contain;
+  transform-origin: bottom center;
+  transition: transform 160ms ease;
+}
+
+.hero-pip-sprite.is-bouncing {
+  animation: pip-hop 280ms ease;
+}
+
+.hero-burst {
+  position: absolute;
+  inset: -10px;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.burst-glyph {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  opacity: 0;
+  animation: burst-pop 760ms ease-out forwards;
+}
+
+.hero-bubble-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Comic speech bubble with real pointed tail */
+.speech-bubble {
+  position: relative;
+  background: var(--paper-white);
+  border: 2px solid var(--ink);
+  border-radius: 4px 18px 18px 18px;
+  padding: 12px 16px;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+
+.speech-bubble::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  bottom: 18px;
+  width: 0;
+  height: 0;
+  border-top: 8px solid transparent;
+  border-bottom: 8px solid transparent;
+  border-right: 13px solid var(--ink);
+}
+
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  left: -10px;
+  bottom: 20px;
+  width: 0;
+  height: 0;
+  border-top: 6px solid transparent;
+  border-bottom: 6px solid transparent;
+  border-right: 11px solid var(--paper-white);
+}
+
+.speech-text {
+  margin: 0;
+  font-weight: 800;
+  font-size: 0.98rem;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.speech-hint {
+  margin: 4px 0 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--plum);
+}
+
+.mini-staff-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 4px;
+}
+
+.mini-staff-svg {
+  width: 138px;
+  height: 92px;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+.mini-staff-label {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+
+.mini-staff-label.is-active {
+  color: var(--plum);
+}
+
+/* Piano controls toolbar */
+.piano-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.notation-switch {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper-white);
+  overflow: hidden;
+}
+
+.notation-btn {
+  border: 0;
+  background: transparent;
+  padding: 5px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.notation-btn + .notation-btn {
+  border-left: 2px solid var(--ink);
+}
+
+.notation-btn.is-active {
+  background: var(--ochre-soft);
+  color: var(--ink);
+}
+
+.keyboard-shortcut-note {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Physical 1-octave + top C piano keyboard */
+.hero-piano-case {
+  border: 2px solid var(--ink);
+  border-radius: 4px 4px 8px 8px;
+  background: var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.piano-rail {
+  background: var(--ink);
+  color: rgba(253, 249, 242, 0.82);
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rail-mark {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.piano-felt {
+  height: 4px;
+  width: 100%;
+  background: var(--persimmon);
+}
+
+.hero-keyboard {
+  position: relative;
+  width: 100%;
+  height: 176px;
+  background: var(--ink);
+}
+
+.white-keys {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  height: 100%;
+  padding: 0 2px 3px;
+}
+
+/* Hinged at top rail: NEVER translateY downward on press */
+.key-white {
+  position: relative;
+  border: 0;
+  border-radius: 0 0 6px 6px;
+  background: #FFFEFA;
+  color: var(--ink);
+  padding: 0 4px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transform-origin: top center;
+  box-shadow: inset 0 -7px 0 #DDD3C5, inset 0 2px 3px rgba(35, 23, 56, 0.12);
+  transition: background-color 80ms ease, box-shadow 80ms ease, transform 80ms ease;
+}
+
+.key-white:hover {
+  background: #FBF4E5;
+}
+
+.key-white:active,
+.key-white.is-pressed {
+  background: var(--ochre-soft);
+  box-shadow: inset 0 -2px 0 #C4A974, inset 0 4px 6px rgba(35, 23, 56, 0.18);
+  transform: scaleY(0.988);
+}
+
+.key-kbd {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  opacity: 0.72;
+}
+
+.key-name {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.black-keys {
+  position: absolute;
+  top: 0;
+  left: 2px;
+  right: 2px;
+  height: 61%;
+  pointer-events: none;
+}
+
+.key-black {
+  position: absolute;
+  top: 0;
+  left: calc((var(--slot) * 12.5%) - 4.4%);
+  width: 8.8%;
+  height: 100%;
+  border: 1.5px solid #120922;
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  background: linear-gradient(180deg, #352454 0%, #231738 82%);
+  color: #FDF9F2;
+  padding: 0 2px 8px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+  transform-origin: top center;
+  box-shadow: inset 0 -6px 0 #120922, 0 2px 0 rgba(18, 9, 34, 0.55);
+  transition: background 80ms ease, box-shadow 80ms ease, transform 80ms ease;
+}
+
+.key-black:hover {
+  background: linear-gradient(180deg, #47306E 0%, #2E1D4B 82%);
+}
+
+.key-black:active,
+.key-black.is-pressed {
+  background: var(--plum);
+  box-shadow: inset 0 -2px 0 #120922;
+  transform: scaleY(0.982);
+}
+
+.key-black-name {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* =========================================================
+   Shared Section Intro (Zero Eyebrow Tags!)
+   ========================================================= */
+.section-intro {
+  margin-bottom: clamp(28px, 4vw, 44px);
+}
+
+.section-intro h2,
+.pip-parade h2,
+.parent-notes h2,
+.curtain-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.95rem, 3.2vw, 2.75rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+}
+
+.section-sub {
+  margin: 10px 0 0;
+  font-size: 1.05rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  max-width: 58ch;
+}
+
+/* =========================================================
+   Band 2: Winding Staff Journey (Full-Bleed Wisteria Paper)
+   ========================================================= */
+.journey-band {
+  width: 100%;
+  background: var(--paper-wisteria);
+  padding: clamp(52px, 6.5vw, 84px) 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+.journey-track {
+  position: relative;
+}
+
+.journey-curve {
+  position: absolute;
+  left: 0;
+  top: 46px;
+  width: 100%;
+  height: 112px;
+  color: rgba(92, 59, 155, 0.36);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.journey-steps {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(26px, 4vw, 52px);
+}
+
+.journey-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.step-visual {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.step-num {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(2.8rem, 4vw, 3.6rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  user-select: none;
+}
+
+.step-plum .step-num {
+  color: var(--plum);
+}
+
+.step-cornflower .step-num {
+  color: var(--cornflower);
+}
+
+.step-pine .step-num {
+  color: var(--pine);
+}
+
+.step-visual img {
+  width: 132px;
+  height: 132px;
+  object-fit: contain;
+}
+
+.journey-step h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+
+.journey-step p {
+  margin: 8px 0 0;
+  font-size: 0.97rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+  max-width: 34ch;
+}
+
+/* =========================================================
+   Band 3: Concert Tickets + Ascending Level Staircase
+   ========================================================= */
+.songs-band {
+  width: 100%;
+  background: var(--paper-white);
+  padding: clamp(54px, 6.5vw, 88px) 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+.ticket-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(18px, 2.5vw, 28px);
+}
+
+.concert-ticket {
+  position: relative;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) 2px auto;
+  background: var(--paper-ivory);
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  box-shadow: 4px 4px 0 var(--ink);
+  transition: transform 150ms ease, box-shadow 150ms ease;
+}
+
+.concert-ticket:hover {
+  transform: translate(-1px, -3px) rotate(-0.45deg);
+  box-shadow: 6px 7px 0 var(--ink);
+}
+
+.ticket-ribbon {
+  width: 10px;
+  height: 100%;
+  border-right: 2px solid var(--ink);
+}
+
+.ticket-cornflower .ticket-ribbon {
+  background: var(--cornflower);
+}
+
+.ticket-pine .ticket-ribbon {
+  background: var(--pine);
+}
+
+.ticket-persimmon .ticket-ribbon {
+  background: var(--persimmon);
+}
+
+.ticket-main {
+  padding: 18px 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ticket-main h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  color: var(--ink);
+}
+
+.ticket-meta {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.ticket-notes {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 3px;
+  margin-top: 2px;
+}
+
+.melody-pip {
+  width: 20px;
+  height: 21px;
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.7rem;
+  color: var(--ink);
+  background: var(--paper-white);
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  flex-shrink: 0;
+  transition: background-color 110ms ease, color 110ms ease, transform 110ms ease;
+}
+
+.melody-pip.is-lit {
+  transform: scale(1.14);
+  color: #FFFFFF;
+}
+
+.ticket-cornflower .melody-pip.is-lit {
+  background: var(--cornflower);
+}
+
+.ticket-pine .melody-pip.is-lit {
+  background: var(--pine);
+}
+
+.ticket-persimmon .melody-pip.is-lit {
+  background: var(--persimmon);
+}
+
+/* Die-cut circular notches + dashed tear seam */
+.ticket-seam {
+  position: relative;
+  width: 2px;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--ink) 0 5px,
+    transparent 5px 10px
+  );
+}
+
+.ticket-seam::before,
+.ticket-seam::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--paper-white);
+  border: 2px solid var(--ink);
+}
+
+.ticket-seam::before {
+  top: -10px;
+  border-top-color: transparent;
+  border-left-color: transparent;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.ticket-seam::after {
+  bottom: -10px;
+  border-bottom-color: transparent;
+  border-right-color: transparent;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.ticket-stub {
+  padding: 16px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  min-width: 104px;
+}
+
+.ticket-listen-btn {
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper-white);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.88rem;
+  padding: 6px 11px;
+  box-shadow: 0 2px 0 var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 110ms ease, transform 80ms ease, box-shadow 80ms ease;
+}
+
+.ticket-listen-btn:hover {
+  background: var(--ochre-soft);
+}
+
+.ticket-listen-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.ticket-listen-btn.is-playing {
+  background: var(--ochre-soft);
+  color: var(--ink);
+}
+
+.ticket-play-link {
+  text-decoration: none;
+  font-weight: 800;
+  font-size: 0.86rem;
+  color: var(--plum);
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  padding-bottom: 2px;
+}
+
+.ticket-play-link:hover {
+  border-bottom-color: var(--plum);
+}
+
+/* Ascending 5-step Level Staircase */
+.staircase-block {
+  margin-top: clamp(44px, 6vw, 68px);
+}
+
+.staircase-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-bottom: 22px;
+}
+
+.staircase-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.38rem, 2.2vw, 1.75rem);
+  color: var(--ink);
+}
+
+.staircase-head p {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.staircase {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+  border-bottom: 3px solid var(--ink);
+  padding-bottom: 0;
+}
+
+.stair-step {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  text-decoration: none;
+  padding: 16px 14px 14px;
+  border: 2px solid var(--ink);
+  border-bottom: 0;
+  border-radius: 3px 3px 0 0;
+  transition: transform 140ms ease, filter 140ms ease;
+  transform-origin: bottom center;
+}
+
+.stair-step:hover {
+  transform: translateY(-4px);
+}
+
+.stair-1 {
+  min-height: 118px;
+  background: var(--pine-soft);
+  border-top: 6px solid var(--pine);
+}
+
+.stair-2 {
+  min-height: 138px;
+  background: var(--cornflower-soft);
+  border-top: 6px solid var(--cornflower);
+}
+
+.stair-3 {
+  min-height: 158px;
+  background: var(--ochre-soft);
+  border-top: 6px solid var(--ochre);
+}
+
+.stair-4 {
+  min-height: 178px;
+  background: var(--sakura-soft);
+  border-top: 6px solid var(--sakura);
+}
+
+.stair-5 {
+  min-height: 198px;
+  background: var(--plum-soft);
+  border-top: 6px solid var(--plum);
+}
+
+.stair-level {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: var(--ink);
+}
+
+.stair-desc {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+.stair-go {
+  font-weight: 800;
+  font-size: 0.82rem;
+  color: var(--ink);
+  margin-top: auto;
+}
+
+/* =========================================================
+   Band 4: Meet Pip Mood Parade + Open Parent Notes
+   ========================================================= */
+.pip-band {
+  width: 100%;
+  background: var(--paper-butter);
+  padding: clamp(54px, 6.5vw, 88px) 0;
+  border-bottom: 2px solid var(--ink);
+}
+
+.pip-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(32px, 5vw, 68px);
+  align-items: start;
+}
+
+.parade-sub,
+.parents-lead {
+  margin: 8px 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.parade-stage {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.parade-sprite {
+  width: 170px;
+  height: 170px;
+  object-fit: contain;
+  transform-origin: bottom center;
+}
+
+.parade-sprite.is-pop {
+  animation: pip-hop 280ms ease;
+}
+
+.parade-bubble {
+  align-self: center;
+}
+
+.mood-strip {
+  margin-top: 22px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  max-width: 440px;
+}
+
+.mood-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--paper-white);
+  color: var(--ink);
+  padding: 8px 14px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 110ms ease, transform 90ms ease, box-shadow 90ms ease;
+}
+
+.mood-btn:hover {
+  background: var(--paper-ivory);
+}
+
+.mood-btn.is-active {
+  background: var(--plum-soft);
+  box-shadow: 3px 3px 0 var(--ink);
+  transform: translate(-1px, -1px);
+}
+
+.mood-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1.5px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.dot-sakura { background: var(--sakura); }
+.dot-cornflower { background: var(--cornflower); }
+.dot-ochre { background: var(--ochre); }
+.dot-persimmon { background: var(--persimmon); }
+.dot-plum { background: var(--plum); }
+.dot-pine { background: var(--pine); }
+
+.parent-notes {
+  border-left: 2px dashed rgba(35, 23, 56, 0.28);
+  padding-left: clamp(24px, 4vw, 48px);
+}
+
+.music-list {
+  list-style: none;
+  margin: 24px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.music-list li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  font-size: 0.98rem;
+  color: var(--ink-soft);
+}
+
+.music-list strong {
+  color: var(--ink);
+  font-weight: 800;
+}
+
+.note-bullet {
+  color: var(--plum);
+  margin-top: 3px;
+}
+
+/* =========================================================
+   Band 5: Midnight Plum Stage Curtain CTA & Footer
+   ========================================================= */
+.curtain-band {
+  width: 100%;
+  background-color: var(--curtain-plum);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 26px,
+    rgba(253, 249, 242, 0.055) 26px 27px
+  );
+  color: var(--paper-ivory);
+  padding-top: clamp(54px, 6.5vw, 84px);
+}
+
+.curtain-inner {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(26px, 5vw, 60px);
+  padding-bottom: clamp(48px, 6vw, 72px);
+}
+
+.curtain-pip {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  display: grid;
+  place-items: center;
+}
+
+.curtain-sprite {
+  width: 196px;
+  height: 196px;
+  object-fit: contain;
+}
+
+.curtain-float {
+  position: absolute;
+  font-family: var(--font-display);
+  font-weight: 700;
+  pointer-events: none;
+  animation: gentle-float 3.4s ease-in-out infinite;
+}
+
+.cf-1 {
+  top: 6px;
+  left: 6px;
+  font-size: 1.5rem;
+  color: var(--sakura);
+}
+
+.cf-2 {
+  top: 12px;
+  right: 8px;
+  font-size: 1.35rem;
+  color: var(--ochre);
+  animation-delay: 0.9s;
+}
+
+.cf-3 {
+  bottom: 18px;
+  right: -4px;
+  font-size: 1.5rem;
+  color: #9CC0EA;
+  animation-delay: 1.7s;
+}
+
+.curtain-copy h2 {
+  color: var(--paper-ivory);
+}
+
+.curtain-copy p {
+  margin: 12px 0 0;
+  max-width: 48ch;
+  font-size: 1.05rem;
+  color: rgba(253, 249, 242, 0.84);
+}
+
+.cta-ochre {
+  margin-top: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.12rem;
+  color: var(--ink);
+  background: var(--ochre);
+  border: 2px solid #160B2B;
+  border-radius: 6px;
+  padding: 14px 28px;
+  box-shadow: 0 4px 0 var(--ochre-lip);
+  transition: background-color 120ms ease, transform 90ms ease, box-shadow 90ms ease;
+}
+
+.cta-ochre:hover {
+  background: var(--ochre-hover);
+}
+
+.cta-ochre:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--ochre-lip);
+}
+
+.site-footer {
+  border-top: 1px solid rgba(253, 249, 242, 0.18);
+  padding: 20px 0 26px;
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  font-size: 0.88rem;
+  color: rgba(253, 249, 242, 0.78);
+}
+
+.footer-brand {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 1.08rem;
+  color: var(--paper-ivory);
+}
+
+.footer-brand .brand-note {
+  color: var(--ochre);
+}
+
+.footer-links {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.footer-links a {
+  text-decoration: none;
+  font-weight: 700;
+  color: var(--paper-ivory);
+  border-bottom: 1.5px solid transparent;
+}
+
+.footer-links a:hover {
+  border-bottom-color: var(--ochre);
+}
+
+/* =========================================================
+   Animations & Reduced Motion
+   ========================================================= */
+@keyframes pip-hop {
+  0% { transform: scale(1) translateY(0); }
+  40% { transform: scale(1.04, 0.96) translateY(-7px); }
+  100% { transform: scale(1) translateY(0); }
+}
+
+@keyframes burst-pop {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.25) rotate(var(--rot));
+  }
+}
+
+@keyframes gentle-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-pip-sprite.is-bouncing,
+  .parade-sprite.is-pop,
+  .burst-glyph,
+  .curtain-float {
+    animation: none;
+  }
+
+  .concert-ticket:hover,
+  .stair-step:hover {
+    transform: none;
+  }
+}
+
+/* =========================================================
+   Responsive Breakpoints
+   ========================================================= */
+@media (max-width: 1060px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .ticket-shelf {
+    grid-template-columns: 1fr;
+  }
+
+  .staircase {
+    grid-template-columns: 1fr;
+    border-bottom: 0;
+    gap: 10px;
+  }
+
+  .stair-step {
+    min-height: 0;
+    flex-direction: row;
+    align-items: center;
+    border-bottom: 2px solid var(--ink);
+    border-radius: 3px;
+    padding: 14px 16px;
+  }
+
+  .stair-step:hover {
+    transform: translateX(4px);
+  }
+
+  .stair-go {
+    margin-top: 0;
+    margin-left: auto;
+    white-space: nowrap;
+  }
+
+  .pip-split {
+    grid-template-columns: 1fr;
+  }
+
+  .parent-notes {
+    border-left: 0;
+    border-top: 2px dashed rgba(35, 23, 56, 0.28);
+    padding-left: 0;
+    padding-top: 32px;
+  }
+}
+
+@media (max-width: 780px) {
+  .topnav {
+    display: none;
+  }
+
+  .journey-curve {
+    display: none;
+  }
+
+  .journey-steps {
+    grid-template-columns: 1fr;
+    gap: 34px;
+  }
+
+  .pip-live-row {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .hero-pip-wrap {
+    width: 126px;
+    height: 126px;
+  }
+
+  .hero-pip-sprite {
+    width: 124px;
+    height: 124px;
+  }
+
+  .speech-bubble::before,
+  .speech-bubble::after {
+    display: none;
+  }
+
+  .speech-bubble {
+    border-radius: 4px 14px 14px 14px;
+  }
+
+  .hero-keyboard {
+    height: 152px;
+  }
+
+  .key-kbd {
+    display: none;
+  }
+
+  .key-black-name {
+    font-size: 0.62rem;
+  }
+
+  .parade-stage {
+    grid-template-columns: 1fr;
+    justify-items: start;
+  }
+
+  .parade-sprite {
+    width: 140px;
+    height: 140px;
+  }
+
+  .mood-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    max-width: none;
+  }
+
+  .curtain-inner {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .curtain-pip {
+    width: 156px;
+    height: 156px;
+  }
+
+  .curtain-sprite {
+    width: 148px;
+    height: 148px;
+  }
+}
+
+@media (max-width: 440px) {
+  .topbar-inner {
+    padding: 10px 14px;
+  }
+
+  .brand-name {
+    font-size: 1.15rem;
+  }
+
+  .topbar-cta {
+    padding: 7px 13px;
+    font-size: 0.88rem;
+  }
+
+  .concert-ticket {
+    grid-template-columns: 8px minmax(0, 1fr);
+  }
+
+  .ticket-seam {
+    display: none;
+  }
+
+  .ticket-stub {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 2px dashed var(--ink);
+    padding: 12px 16px;
+  }
+}

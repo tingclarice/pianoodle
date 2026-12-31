@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import shutil
 import subprocess
 import wave
 from pathlib import Path
@@ -19,9 +18,9 @@ class AudioPreprocessingError(RuntimeError):
     """Raised when uploaded audio cannot be decoded or converted to mono WAV."""
 
 
-def _normalize_mono_wav_in_place(wav_path: Path) -> None:
-    """Peak-normalize a 16-bit mono WAV file in place without clipping silence."""
-    with wave.open(str(wav_path), "rb") as reader:
+def _normalize_mono_wav(source_path: Path, dest_path: Path) -> None:
+    """Peak-normalize a 16-bit mono WAV file from source_path into dest_path."""
+    with wave.open(str(source_path), "rb") as reader:
         params = reader.getparams()
         raw_frames = reader.readframes(params.nframes)
 
@@ -35,7 +34,7 @@ def _normalize_mono_wav_in_place(wav_path: Path) -> None:
         samples = np.clip(samples * scale, -PCM16_MAX, PCM16_MAX)
 
     normalized_bytes = samples.astype(np.int16).tobytes()
-    with wave.open(str(wav_path), "wb") as writer:
+    with wave.open(str(dest_path), "wb") as writer:
         writer.setparams(params)
         writer.writeframes(normalized_bytes)
 
@@ -67,8 +66,7 @@ def preprocess_audio_to_mono_wav(
     Vercel work without an ffmpeg binary).
     """
     if _is_ready_mono_pcm16_wav(input_path, sample_rate):
-        shutil.copyfile(input_path, output_path)
-        _normalize_mono_wav_in_place(output_path)
+        _normalize_mono_wav(input_path, output_path)
         return output_path
 
     command = [
@@ -103,5 +101,5 @@ def preprocess_audio_to_mono_wav(
         stderr = completed.stderr.strip() or "ffmpeg failed to decode audio"
         raise AudioPreprocessingError(f"Audio conversion failed: {stderr}")
 
-    _normalize_mono_wav_in_place(output_path)
+    _normalize_mono_wav(output_path, output_path)
     return output_path

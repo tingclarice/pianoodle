@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import hashlib
 import math
 import os
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TypeAlias
@@ -15,6 +15,12 @@ import numpy as np
 import numpy.typing as npt
 import soundfile as sf
 from scipy.signal import butter, resample_poly, sosfilt
+
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from evaluation.scripts.common import ManifestRow, read_manifest, write_csv
 
 
 FloatAudio: TypeAlias = npt.NDArray[np.float32]
@@ -25,20 +31,9 @@ MANIFEST_FIELDS = (
     "instrument_source",
     "condition",
 )
-REQUIRED_MANIFEST_FIELDS = ("filename", "true_note", "true_midi")
 SNR_LEVELS_DB = (20, 10, 5)
-ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "evaluation" / "data" / "noisy"
 DEFAULT_OUTPUT_MANIFEST = DEFAULT_OUTPUT_DIR / "manifest.csv"
-
-
-@dataclass(frozen=True)
-class CleanClip:
-    filename: str
-    true_note: str
-    true_midi: int
-    instrument_source: str
-    audio_path: Path
 
 
 @dataclass(frozen=True)
@@ -58,54 +53,6 @@ def load_mono_audio(path: Path) -> Audio:
     return Audio(mono, int(sample_rate))
 
 
-def read_clean_manifest(path: Path) -> list[CleanClip]:
-    """Read clean clips and resolve their paths relative to the manifest."""
-    with path.open(newline="", encoding="utf-8") as manifest_file:
-        reader = csv.DictReader(manifest_file)
-        if reader.fieldnames is None:
-            raise ValueError(f"Manifest is empty: {path}")
-        missing_fields = set(REQUIRED_MANIFEST_FIELDS) - set(reader.fieldnames)
-        if missing_fields:
-            raise ValueError(f"Manifest is missing columns: {', '.join(sorted(missing_fields))}")
-
-        clips: list[CleanClip] = []
-        seen_filenames: set[str] = set()
-        for line_number, row in enumerate(reader, start=2):
-            filename = (row["filename"] or "").strip()
-            true_note = (row["true_note"] or "").strip()
-            if not filename or not true_note:
-                raise ValueError(f"Manifest row {line_number} has an empty filename or true_note.")
-            if filename in seen_filenames:
-                raise ValueError(f"Manifest contains duplicate filename {filename!r}.")
-            seen_filenames.add(filename)
-            try:
-                true_midi = int(row["true_midi"])
-            except (TypeError, ValueError) as exc:
-                raise ValueError(f"Invalid true_midi on manifest row {line_number}.") from exc
-            if not 0 <= true_midi <= 127:
-                raise ValueError(f"true_midi must be in [0, 127] on manifest row {line_number}.")
-
-            audio_path = Path(filename)
-            if not audio_path.is_absolute():
-                audio_path = path.parent / audio_path
-            if not audio_path.is_file():
-                raise FileNotFoundError(f"Audio file from manifest does not exist: {audio_path}")
-            instrument_source = (row.get("instrument_source") or "").strip()
-            clips.append(
-                CleanClip(
-                    filename,
-                    true_note,
-                    true_midi,
-                    instrument_source,
-                    audio_path,
-                )
-            )
-
-    if not clips:
-        raise ValueError(f"Manifest has no clip rows: {path}")
-    return clips
-
-
 def resample_audio(samples: FloatAudio, source_rate: int, target_rate: int) -> FloatAudio:
     """Resample mono audio with a polyphase anti-aliasing filter."""
     if source_rate == target_rate:
@@ -113,12 +60,6 @@ def resample_audio(samples: FloatAudio, source_rate: int, target_rate: int) -> F
     divisor = math.gcd(source_rate, target_rate)
     resampled = resample_poly(samples, target_rate // divisor, source_rate // divisor)
     return np.asarray(resampled, dtype=np.float32)
-
-
-def load_household_noise(path: Path, target_rate: int) -> FloatAudio:
-    """Load an optional household recording and convert it to the clip rate."""
-    noise = load_mono_audio(path)
-    return resample_audio(noise.samples, noise.sample_rate, target_rate)
 
 
 def fit_noise(noise: FloatAudio, length: int, rng: np.random.Generator) -> FloatAudio:
@@ -181,7 +122,7 @@ def cheap_mic(audio: Audio) -> Audio:
     return Audio(clipped, target_rate)
 
 
-def output_filename(clip: CleanClip, condition: str) -> Path:
+def output_filename(clip: ManifestRow, condition: str) -> Path:
     """Build a stable, collision-resistant filename for a generated variant."""
     digest = hashlib.sha1(clip.filename.encode("utf-8")).hexdigest()[:8]
     return Path(f"{clip.audio_path.stem}_{digest}_{condition}.wav")
@@ -199,23 +140,24 @@ def write_audio(path: Path, audio: Audio) -> None:
 
 
 def augment_clip(
-    clip: CleanClip,
+    clip: ManifestRow,
     output_dir: Path,
     output_manifest: Path,
     rng: np.random.Generator,
     household_noise: Audio | None,
 ) -> list[dict[str, str]]:
     """Create all requested variants for one clean clip."""
-    clean = load_mono_audio(clip.audio_path)
-    rows = [
-        {
-            "filename": manifest_filename(clip.audio_path, output_manifest),
+    def make_row(audio_path: Path, condition: str) -> dict[str, str]:
+        return {
+            "filename": manifest_filename(audio_path, output_manifest),
             "true_note": clip.true_note,
             "true_midi": str(clip.true_midi),
             "instrument_source": clip.instrument_source,
-            "condition": "clean",
+            "condition": condition,
         }
-    ]
+
+    clean = load_mono_audio(clip.audio_path)
+    rows = [make_row(clip.audio_path, "clean")]
 
     noise_sources: list[tuple[str, FloatAudio]] = [
         ("white_noise", rng.standard_normal(clean.samples.size).astype(np.float32))
@@ -231,42 +173,16 @@ def augment_clip(
     for noise_name, noise in noise_sources:
         for snr_db in SNR_LEVELS_DB:
             condition = f"{noise_name}_snr_{snr_db}db"
-            relative_path = output_filename(clip, condition)
-            audio_path = output_dir / relative_path
+            audio_path = output_dir / output_filename(clip, condition)
             noisy_samples = mix_at_snr(clean.samples, noise, snr_db, rng)
             write_audio(audio_path, Audio(noisy_samples, clean.sample_rate))
-            rows.append(
-                {
-                    "filename": manifest_filename(audio_path, output_manifest),
-                    "true_note": clip.true_note,
-                    "true_midi": str(clip.true_midi),
-                    "instrument_source": clip.instrument_source,
-                    "condition": condition,
-                }
-            )
+            rows.append(make_row(audio_path, condition))
 
     condition = "cheap_mic"
     audio_path = output_dir / output_filename(clip, condition)
     write_audio(audio_path, cheap_mic(clean))
-    rows.append(
-        {
-            "filename": manifest_filename(audio_path, output_manifest),
-            "true_note": clip.true_note,
-            "true_midi": str(clip.true_midi),
-            "instrument_source": clip.instrument_source,
-            "condition": condition,
-        }
-    )
+    rows.append(make_row(audio_path, condition))
     return rows
-
-
-def write_manifest(path: Path, rows: list[dict[str, str]]) -> None:
-    """Write clean and generated clip rows to a condition-labeled CSV."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as manifest_file:
-        writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def parse_args() -> argparse.Namespace:
@@ -303,7 +219,7 @@ def run(
     """Generate variants and write a combined condition-labeled manifest."""
     if manifest_path.resolve() == output_manifest.resolve():
         raise ValueError("Output manifest must be different from the clean input manifest.")
-    clips = read_clean_manifest(manifest_path)
+    clips = read_manifest(manifest_path, verify_files=True)
     household_noise = (
         load_mono_audio(household_noise_path)
         if household_noise_path is not None
@@ -323,7 +239,7 @@ def run(
             )
         )
 
-    write_manifest(output_manifest, rows)
+    write_csv(output_manifest, MANIFEST_FIELDS, rows)
     print(f"Generated {len(rows) - len(clips)} variants for {len(clips)} clean clips.")
     print(f"Wrote combined manifest to {output_manifest}")
 

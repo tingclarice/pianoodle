@@ -6,12 +6,18 @@ import argparse
 import csv
 import math
 import statistics
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Sequence
 
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
-MANIFEST_FIELDS = ("filename", "true_note", "true_midi")
+from evaluation.scripts.common import ManifestRow, read_manifest, write_csv
+
+
 PREDICTION_FIELDS = ("filename", "method", "pred_midi", "confidence", "latency_ms")
 METHODS = ("pyin", "basic_pitch")
 SUMMARY_FIELDS = (
@@ -24,13 +30,6 @@ SUMMARY_FIELDS = (
     "false_negative_rate",
     "median_latency_ms",
 )
-
-
-@dataclass(frozen=True)
-class Clip:
-    filename: str
-    true_midi: int
-    condition: str
 
 
 @dataclass(frozen=True)
@@ -50,43 +49,7 @@ class Metrics:
     median_latency_ms: float
 
 
-def read_manifest(path: Path) -> list[Clip]:
-    """Read and validate labeled clips."""
-    with path.open(newline="", encoding="utf-8") as manifest_file:
-        reader = csv.DictReader(manifest_file)
-        if reader.fieldnames is None:
-            raise ValueError(f"Manifest is empty: {path}")
-        missing_fields = set(MANIFEST_FIELDS) - set(reader.fieldnames)
-        if missing_fields:
-            raise ValueError(f"Manifest is missing columns: {', '.join(sorted(missing_fields))}")
-
-        clips: list[Clip] = []
-        seen_filenames: set[str] = set()
-        for line_number, row in enumerate(reader, start=2):
-            filename = (row["filename"] or "").strip()
-            if not filename:
-                raise ValueError(f"Manifest row {line_number} has an empty filename.")
-            if filename in seen_filenames:
-                raise ValueError(f"Manifest contains duplicate filename {filename!r}.")
-            seen_filenames.add(filename)
-            try:
-                true_midi = int(row["true_midi"])
-            except (TypeError, ValueError) as exc:
-                raise ValueError(f"Invalid true_midi on manifest row {line_number}.") from exc
-            if not 0 <= true_midi <= 127:
-                raise ValueError(f"true_midi must be in [0, 127] on manifest row {line_number}.")
-            true_note = (row["true_note"] or "").strip()
-            if not true_note:
-                raise ValueError(f"Manifest row {line_number} has an empty true_note.")
-            condition = (row.get("condition") or "").strip() or "unspecified"
-            clips.append(Clip(filename, true_midi, condition))
-
-    if not clips:
-        raise ValueError(f"Manifest has no clip rows: {path}")
-    return clips
-
-
-def read_predictions(path: Path, clips: Sequence[Clip]) -> dict[tuple[str, str], Prediction]:
+def read_predictions(path: Path, clips: Sequence[ManifestRow]) -> dict[tuple[str, str], Prediction]:
     """Read per-clip predictions and ensure both methods cover every clip."""
     with path.open(newline="", encoding="utf-8") as prediction_file:
         reader = csv.DictReader(prediction_file)
@@ -144,7 +107,7 @@ def read_predictions(path: Path, clips: Sequence[Clip]) -> dict[tuple[str, str],
 
 
 def measure_metrics(
-    clips: Sequence[Clip],
+    clips: Sequence[ManifestRow],
     predictions: dict[tuple[str, str], Prediction],
     method: str,
     threshold: float,
@@ -179,12 +142,12 @@ def measure_metrics(
 
 
 def build_summary_rows(
-    clips: Sequence[Clip],
+    clips: Sequence[ManifestRow],
     predictions: dict[tuple[str, str], Prediction],
     thresholds: Sequence[float],
 ) -> list[dict[str, str | int]]:
     """Create overall and per-condition metrics for every method and threshold."""
-    scopes: list[tuple[str, str, list[Clip]]] = [("overall", "", list(clips))]
+    scopes: list[tuple[str, str, list[ManifestRow]]] = [("overall", "", list(clips))]
     for condition in sorted({clip.condition for clip in clips}):
         condition_clips = [clip for clip in clips if clip.condition == condition]
         scopes.append(("condition", condition, condition_clips))
@@ -207,15 +170,6 @@ def build_summary_rows(
                     }
                 )
     return summary
-
-
-def write_summary(path: Path, rows: Sequence[dict[str, str | int]]) -> None:
-    """Write the full threshold sweep to CSV."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", newline="", encoding="utf-8") as summary_file:
-        writer = csv.DictWriter(summary_file, fieldnames=SUMMARY_FIELDS)
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 def print_summary_table(rows: Sequence[dict[str, str | int]], threshold: float) -> None:
@@ -292,7 +246,7 @@ def main() -> None:
     if args.report_threshold not in thresholds:
         thresholds = sorted([*thresholds, args.report_threshold])
     summary = build_summary_rows(clips, predictions, thresholds)
-    write_summary(args.output, summary)
+    write_csv(args.output, SUMMARY_FIELDS, summary)
     print_summary_table(summary, args.report_threshold)
     print(f"\nWrote {len(summary)} summary rows to {args.output}")
 

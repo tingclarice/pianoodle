@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import json
 import os
+import sys
 import tarfile
 from collections import Counter
 from dataclasses import dataclass
@@ -18,15 +18,19 @@ from urllib.request import Request, urlopen
 import numpy as np
 import soundfile as sf
 
+ROOT_DIR = Path(__file__).resolve().parents[2]
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from evaluation.scripts.common import midi_to_note, write_csv
+
 
 DATASET_URL = "http://download.magenta.tensorflow.org/datasets/nsynth/nsynth-test.jsonwav.tar.gz"
 MANUAL_DOWNLOAD_PAGE = "https://magenta.tensorflow.org/datasets/nsynth"
 ARCHIVE_NAME = "nsynth-test.jsonwav.tar.gz"
-ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_CACHE_DIR = Path.home() / ".cache" / "pianoodle"
 DEFAULT_OUTPUT_DIR = ROOT_DIR / "evaluation" / "data" / "clips"
 TARGET_MIDI_NOTES = tuple(range(60, 84))
-NOTE_NAMES = ("C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B")
 MANIFEST_FIELDS = ("filename", "true_note", "true_midi", "instrument_source")
 INSTRUMENT_SOURCES = ("acoustic", "electronic")
 
@@ -183,11 +187,6 @@ def load_examples(dataset_dir: Path) -> dict[int, list[NsynthExample]]:
     return examples
 
 
-def note_name(midi: int) -> str:
-    """Convert MIDI pitch to a canonical note name with octave."""
-    return f"{NOTE_NAMES[midi % 12]}{midi // 12 - 1}"
-
-
 def select_examples(
     examples: dict[int, list[NsynthExample]],
 ) -> list[tuple[NsynthExample, str]]:
@@ -211,7 +210,7 @@ def select_examples(
 
     if clips_per_source_note == 0:
         missing_groups = ", ".join(
-            f"{note_name(midi)} {source}"
+            f"{midi_to_note(midi)} {source}"
             for midi in TARGET_MIDI_NOTES
             for source in INSTRUMENT_SOURCES
             if not grouped_examples[midi][source]
@@ -230,11 +229,11 @@ def select_examples(
         ]
         source_counts = Counter(example.instrument_source for example in note_examples)
         print(
-            f"{note_name(midi):<4} acoustic {source_counts['acoustic']:<2} "
+            f"{midi_to_note(midi):<4} acoustic {source_counts['acoustic']:<2} "
             f"electronic {source_counts['electronic']:<2} total {len(note_examples)}"
         )
         for example in note_examples:
-            selected.append((example, note_name(midi)))
+            selected.append((example, midi_to_note(midi)))
     print(
         f"Selecting {clips_per_source_note} clip(s) per source and note "
         f"({len(selected)} total)."
@@ -274,11 +273,7 @@ def write_selected_clips(
             }
         )
 
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    with manifest_path.open("w", newline="", encoding="utf-8") as manifest_file:
-        writer = csv.DictWriter(manifest_file, fieldnames=MANIFEST_FIELDS)
-        writer.writeheader()
-        writer.writerows(rows)
+    write_csv(manifest_path, MANIFEST_FIELDS, rows)
 
 
 def parse_args() -> argparse.Namespace:
