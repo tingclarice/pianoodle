@@ -335,7 +335,7 @@
     if (isTwinkle) {
       heroPipSprite.src = "assets/pip/pip-congrats.png";
       heroPipSpeech.textContent = "Whoa, that's Twinkle, Twinkle, Little Star!";
-      heroPipHint.textContent = "Keep going with A, A, G — or play the full song inside!";
+      heroPipHint.textContent = "Keep going with A, A, G, or play the full song inside!";
       bounceSprite(heroPipSprite, "is-bouncing");
       spawnBurst(["★", "♪", "★", "♫", "★"], ["#D89614", "#5C3B9B", "#D64F3F", "#3D6FA8", "#3E7C59"]);
       recentNotes = [];
@@ -473,7 +473,7 @@
     });
   }
 
-  /* Computer keyboard shortcuts A–K (and W E T Y U for sharps) */
+  /* Computer keyboard shortcuts A to K (and W E T Y U for sharps) */
   document.addEventListener("keydown", (event) => {
     if (event.repeat || event.metaKey || event.ctrlKey || event.altKey) {
       return;
