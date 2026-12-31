@@ -1607,12 +1607,42 @@ function recordClip(stream) {
 
     const ctx = new AudioCtx();
     const source = ctx.createMediaStreamSource(stream);
-    const processor = ctx.createScriptProcessor(4096, 1, 1);
-    const silence = ctx.createGain();
-    silence.gain.value = 0;
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 64;
+    analyser.smoothingTimeConstant = 0.72;
+    source.connect(analyser);
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
     const chunks = [];
     let totalSamples = 0;
     let finished = false;
+    let waveRafId = null;
+
+    if (elements.pipStage) {
+      elements.pipStage.classList.add("is-listening");
+    }
+
+    const updateMicLevel = () => {
+      if (finished) {
+        return;
+      }
+      analyser.getByteFrequencyData(freqData);
+      let peak = 0;
+      for (let i = 2; i < 12; i += 1) {
+        const level = Math.min(1, ((freqData[i] || 0) / 255) * 1.45);
+        if (level > peak) {
+          peak = level;
+        }
+      }
+      if (elements.pipStage) {
+        elements.pipStage.style.setProperty("--mic-level", peak.toFixed(3));
+      }
+      waveRafId = window.requestAnimationFrame(updateMicLevel);
+    };
+    waveRafId = window.requestAnimationFrame(updateMicLevel);
+
+    const processor = ctx.createScriptProcessor(4096, 1, 1);
+    const silence = ctx.createGain();
+    silence.gain.value = 0;
 
     processor.addEventListener("audioprocess", (event) => {
       if (finished) {
@@ -1628,6 +1658,15 @@ function recordClip(stream) {
         return;
       }
       finished = true;
+      if (waveRafId !== null) {
+        window.cancelAnimationFrame(waveRafId);
+        waveRafId = null;
+      }
+      if (elements.pipStage) {
+        elements.pipStage.classList.remove("is-listening");
+        elements.pipStage.style.setProperty("--mic-level", "0");
+      }
+      analyser.disconnect();
       processor.disconnect();
       source.disconnect();
       silence.disconnect();
@@ -1880,7 +1919,8 @@ function syncRecordButton() {
   } else if (isServerReady) {
     elements.recordButton.disabled = false;
     elements.recordLabel.textContent = "Start playing";
-    elements.recordHint.textContent = "Press Space or tap. Pip listens for 2 seconds.";
+    elements.recordButton.title = "Press Space or tap. Pip listens for 2 seconds.";
+    elements.recordHint.textContent = "";
   } else {
     elements.recordButton.disabled = true;
     elements.recordLabel.textContent = "Server offline";

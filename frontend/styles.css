@@ -13,7 +13,7 @@
   --line: #ece5f5;
 
   /* Unified interactive control tokens */
-  --control-border: #8a74ad;
+  --control-border: #cbbde0;
   --control-hover-bg: #efe8fa;
   --control-hover-border: #5c3b9b;
   --control-hover-ink: #412576;
@@ -108,21 +108,21 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
-/* Open cohesive 3-band snow-white playboard shell */
+/* Full-bleed edge-to-edge 3-band playboard shell */
 .app-shell {
   width: 100%;
-  max-width: 1480px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   height: 100dvh;
-  padding: 10px 22px 14px;
+  padding: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 0;
   overflow: hidden;
   background: var(--bg);
 }
 
-/* Clean open top header with flush underline tabs */
+/* Clean full-bleed top header with flush underline tabs */
 .topbar {
   height: 54px;
   min-height: 54px;
@@ -130,8 +130,8 @@ a:focus-visible {
   grid-template-columns: 1fr auto 1fr;
   align-items: stretch;
   gap: 12px;
-  padding: 0 4px;
-  border-bottom: 1.5px solid var(--line);
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
   background: var(--surface);
 }
 
@@ -267,11 +267,11 @@ a:focus-visible {
 }
 
 .stars-pill {
-  padding: 0 13px;
-  background: var(--star-soft);
-  border: 1.5px solid var(--star-border);
-  box-shadow: 0 2px 0 var(--star-border);
-  font-size: 0.92rem;
+  padding: 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--control-border);
+  box-shadow: none;
+  font-size: 0.9rem;
 }
 
 .star-svg {
@@ -280,7 +280,7 @@ a:focus-visible {
 }
 
 .stars-pill strong {
-  color: var(--star-ink);
+  color: var(--ink);
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -296,14 +296,14 @@ a:focus-visible {
   gap: 6px;
   height: 34px;
   padding: 0 13px;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 700;
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
   transition: background 100ms ease, border-color 100ms ease, color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
@@ -312,15 +312,15 @@ a:focus-visible {
 /* Soft-structured Options Popover */
 .options-popover {
   position: absolute;
-  top: calc(100% + 10px);
+  top: calc(100% + 8px);
   right: 0;
   z-index: 35;
   width: min(320px, calc(100vw - 32px));
   padding: 16px;
   border-radius: var(--radius-zone);
   background: var(--surface);
-  border: 1.5px solid var(--border-strong);
-  box-shadow: 0 4px 0 var(--lip-neutral), 0 14px 28px rgba(52, 33, 82, 0.12);
+  border: 1px solid var(--control-border);
+  box-shadow: 0 14px 28px rgba(52, 33, 82, 0.12);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -393,7 +393,7 @@ a:focus-visible {
 .piano-toggle-button:active,
 .secondary-button:active {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--lip-neutral);
+  box-shadow: none;
 }
 
 .primary-small-button:active,
@@ -409,16 +409,16 @@ a:focus-visible {
   background: var(--plum-soft);
   border-color: var(--plum);
   color: var(--plum-dark);
-  box-shadow: 0 2px 0 #cbb8ea;
+  box-shadow: none;
 }
 
-/* Middle workspace: open pure-white music stage + clean full-height soft-lilac Pip panel */
+/* Middle workspace: full-bleed pure-white music stage + seamless soft-lilac Pip sidebar */
 .workspace {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(280px, 25vw, 340px);
-  gap: 18px;
+  grid-template-columns: minmax(0, 1fr) clamp(290px, 24vw, 350px);
+  gap: 0;
   min-height: 0;
-  background: transparent;
+  background: var(--surface);
 }
 
 .stage-pane {
@@ -426,7 +426,7 @@ a:focus-visible {
   flex-direction: column;
   min-height: 0;
   overflow: visible;
-  padding: 6px 6px 0 4px;
+  padding: 0;
   background: var(--surface);
 }
 
@@ -435,8 +435,8 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-bottom: 10px;
-  border-bottom: 1.5px solid var(--line);
+  padding: 12px 22px 11px;
+  border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
 
@@ -476,14 +476,14 @@ a:focus-visible {
   gap: 8px;
   height: 34px;
   padding: 0 12px;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 700;
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   transition: background 100ms ease, border-color 100ms ease, color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
 }
@@ -532,8 +532,8 @@ a:focus-visible {
   padding: 5px;
   border-radius: 8px;
   background: var(--surface);
-  border: 1.5px solid var(--control-border);
-  box-shadow: 0 3px 0 var(--lip-neutral), 0 12px 24px rgba(34, 22, 51, 0.14);
+  border: 1px solid var(--control-border);
+  box-shadow: 0 12px 24px rgba(34, 22, 51, 0.12);
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -585,14 +585,14 @@ a:focus-visible {
   gap: 6px;
   height: 34px;
   padding: 0 13px;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 700;
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
   transition: background 100ms ease, border-color 100ms ease, color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
@@ -615,11 +615,11 @@ a:focus-visible {
   height: 34px;
   gap: 0;
   padding: 0;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   overflow: hidden;
   background: var(--surface);
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
 }
 
 .notation-tab {
@@ -696,8 +696,8 @@ a:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 9px 0;
-  border-bottom: 1.5px solid var(--line);
+  padding: 9px 22px;
+  border-bottom: 1px solid var(--line);
   flex-wrap: wrap;
 }
 
@@ -718,11 +718,11 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 0;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   transition: background 100ms ease, border-color 100ms ease, color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
 }
@@ -792,33 +792,32 @@ a:focus-visible {
   gap: 6px;
   height: 34px;
   padding: 0 13px;
-  border: 1.5px solid var(--star-border);
-  border-radius: 7px;
-  background: var(--star-soft);
-  color: var(--star-ink);
+  border: 1px solid var(--plum);
+  border-radius: var(--radius-sm);
+  background: var(--plum);
+  color: #ffffff;
   font-family: var(--font-display);
-  font-size: 0.83rem;
+  font-size: 0.85rem;
   font-weight: 700;
-  box-shadow: 0 2px 0 var(--star-border);
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
-  transition: background 100ms ease, transform 60ms ease, box-shadow 60ms ease;
+  transition: background 100ms ease, border-color 100ms ease, transform 60ms ease;
 }
 
 .phrase-play-button:hover {
-  background: #faeec0;
+  background: var(--plum-hover);
+  border-color: var(--plum-hover);
 }
 
 .phrase-play-button:active {
   transform: translateY(1px);
-  box-shadow: 0 1px 0 var(--star-border);
 }
 
 .phrase-play-button.is-active {
-  border-color: var(--rose-dark);
+  border-color: var(--rose);
   background: var(--rose);
   color: #ffffff;
-  box-shadow: 0 2px 0 var(--rose-dark);
 }
 
 .loop-button {
@@ -827,31 +826,56 @@ a:focus-visible {
   gap: 6px;
   height: 34px;
   padding: 0 13px;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.85rem;
   font-weight: 700;
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
   transition: background 100ms ease, color 100ms ease, border-color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
 }
 
-/* Open pure-white center note stage */
+/* Open pure-white center note stage with subtle musical corner motifs */
 .target-stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 6px 0 2px;
+  padding: 12px 22px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.stage-motif {
+  position: absolute;
+  width: clamp(92px, 11vw, 146px);
+  height: auto;
+  color: var(--plum);
+  opacity: 0.09;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.stage-motif-left {
+  left: 16px;
+  bottom: 10px;
+}
+
+.stage-motif-right {
+  right: 18px;
+  top: 10px;
 }
 
 .note-prompt {
+  position: relative;
+  z-index: 1;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -949,7 +973,7 @@ a:focus-visible {
   font-weight: 800;
   line-height: 0.96;
   letter-spacing: -0.025em;
-  color: var(--ink);
+  color: var(--plum);
   font-variant-numeric: lining-nums;
 }
 
@@ -960,7 +984,7 @@ a:focus-visible {
 }
 
 .target-note .num-notation {
-  color: var(--ink);
+  color: var(--plum);
 }
 
 .num-notation {
@@ -1012,14 +1036,14 @@ a:focus-visible {
   gap: 8px;
   height: 46px;
   padding: 0 20px;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.94rem;
   font-weight: 700;
-  box-shadow: 0 3px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
   transition: background 100ms ease, color 100ms ease, border-color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
@@ -1075,7 +1099,7 @@ a:focus-visible {
 }
 
 .phrase-active-band {
-  fill: var(--star-soft);
+  fill: var(--plum-soft);
   rx: 8;
 }
 
@@ -1103,12 +1127,12 @@ a:focus-visible {
   font-family: var(--font-display);
   font-size: 13px;
   font-weight: 700;
-  fill: var(--ink-soft);
+  fill: var(--plum);
   user-select: none;
 }
 
 .phrase-high-dot {
-  fill: var(--ink-soft);
+  fill: var(--plum);
 }
 
 .phrase-lyric {
@@ -1243,25 +1267,26 @@ a:focus-visible {
 }
 
 .secondary-button {
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
 }
 
-/* Right companion zone: clean standalone soft-lilac Pip panel */
+/* Right companion zone: seamless full-height soft-lilac Pip sidebar */
 .pip-rail {
-  border-radius: var(--radius-zone);
+  border-radius: 0;
   background: var(--surface-lilac);
-  border: 1.5px solid var(--border);
+  border: 0;
+  border-left: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   gap: 10px;
   min-height: 0;
   overflow: hidden;
-  padding: 14px 18px 12px;
+  padding: 18px 20px 14px;
 }
 
 .pip-stage {
@@ -1273,6 +1298,40 @@ a:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 2px 0;
+  --mic-level: 0;
+}
+
+.pip-listen-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 136px;
+  height: 136px;
+  border-radius: 50%;
+  border: 2px solid rgba(229, 83, 92, 0.34);
+  background: radial-gradient(circle, rgba(229, 83, 92, 0.08) 0%, rgba(92, 59, 155, 0) 70%);
+  transform: translate(-50%, -50%) scale(0.85);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 0;
+  transition: opacity 150ms ease, transform 75ms linear;
+}
+
+.pip-listen-ring.ring-2 {
+  width: 176px;
+  height: 176px;
+  border-color: rgba(92, 59, 155, 0.24);
+  background: transparent;
+}
+
+.pip-stage.is-listening .pip-listen-ring.ring-1 {
+  opacity: calc(0.45 + var(--mic-level) * 0.55);
+  transform: translate(-50%, -50%) scale(calc(0.95 + var(--mic-level) * 0.32));
+}
+
+.pip-stage.is-listening .pip-listen-ring.ring-2 {
+  opacity: calc(0.28 + var(--mic-level) * 0.55);
+  transform: translate(-50%, -50%) scale(calc(0.94 + var(--mic-level) * 0.44));
 }
 
 .pip-sparkle {
@@ -1391,8 +1450,8 @@ a:focus-visible {
 /* Crisp pure-white speech bubble inside Pip's soft lilac zone */
 .pip-speech {
   position: relative;
-  padding: 11px 14px;
-  border: 1.5px solid #e0d0ec;
+  padding: 12px 14px;
+  border: 1px solid #dfd2ee;
   border-radius: var(--radius-zone);
   background: var(--surface);
   text-align: center;
@@ -1452,13 +1511,14 @@ a:focus-visible {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 13px;
-  border-radius: var(--radius-btn);
-  background: var(--star-soft);
-  border: 1.5px solid var(--star-border);
+  padding: 10px 2px 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--border);
   font-family: var(--font-display);
   font-size: 0.86rem;
-  color: var(--star-ink);
+  color: var(--ink-soft);
 }
 
 .reward-strip-label {
@@ -1512,14 +1572,14 @@ a:focus-visible {
 .rail-toggle {
   height: 34px;
   padding: 0 10px;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.82rem;
   font-weight: 700;
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
   transition: background 100ms ease, color 100ms ease, border-color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
@@ -1578,7 +1638,7 @@ a:focus-visible {
 
 .attempt-log {
   padding-top: 10px;
-  border-top: 1.5px solid var(--line);
+  border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1627,7 +1687,7 @@ a:focus-visible {
   color: var(--ink-muted);
 }
 
-/* Clean white-grounded stage footer right above the piano */
+/* Clean full-width stage footer right above the piano */
 .transport-bar {
   margin-top: auto;
   display: flex;
@@ -1635,11 +1695,11 @@ a:focus-visible {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 10px 0 2px;
+  padding: 10px 22px;
   border: 0;
-  border-top: 1.5px solid var(--line);
+  border-top: 1px solid var(--line);
   border-radius: 0;
-  background: transparent;
+  background: #faf8fd;
 }
 
 .action-bar {
@@ -1650,6 +1710,39 @@ a:focus-visible {
   flex-wrap: wrap;
 }
 
+/* Instant tooltip wrapper for Start playing button */
+.listen-button-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.listen-button-wrap[data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 30;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 120ms ease, transform 120ms ease;
+  box-shadow: 0 6px 16px rgba(34, 22, 51, 0.18);
+}
+
+.listen-button-wrap[data-tooltip]:hover::after,
+.listen-button-wrap[data-tooltip]:focus-within::after {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 /* Left-aligned Pip velvet-plum Start playing button */
 .listen-button {
   position: relative;
@@ -1657,18 +1750,18 @@ a:focus-visible {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  height: 42px;
-  min-width: 168px;
-  padding: 0 20px;
-  border: 1.5px solid var(--plum-dark);
-  border-radius: 8px;
+  height: 40px;
+  min-width: 164px;
+  padding: 0 18px;
+  border: 1px solid var(--plum-dark);
+  border-radius: var(--radius-sm);
   background: var(--plum);
   color: #ffffff;
   font-family: var(--font-display);
-  font-size: 0.94rem;
+  font-size: 0.92rem;
   font-weight: 700;
   letter-spacing: 0.01em;
-  box-shadow: 0 3px 0 var(--plum-dark);
+  box-shadow: 0 2px 0 var(--plum-dark);
   cursor: pointer;
   transition: background 100ms ease, border-color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
 }
@@ -1741,6 +1834,10 @@ a:focus-visible {
   text-align: left;
 }
 
+.record-hint:empty {
+  display: none;
+}
+
 .retry-link {
   padding: 2px 10px;
   border: 1.5px solid var(--rose-dark);
@@ -1767,14 +1864,14 @@ a:focus-visible {
 .piano-toggle-button {
   height: 34px;
   padding: 0 13px;
-  border: 1.5px solid var(--control-border);
+  border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--font-display);
   font-size: 0.83rem;
   font-weight: 700;
-  box-shadow: 0 2px 0 var(--lip-neutral);
+  box-shadow: none;
   cursor: pointer;
   white-space: nowrap;
   transition: background 100ms ease, color 100ms ease, border-color 100ms ease, transform 60ms ease, box-shadow 60ms ease;
@@ -1810,20 +1907,21 @@ a:focus-visible {
   color: var(--target);
 }
 
-/* Deep velvet-plum piano deck matching Pip's headphones */
+/* Full-bleed edge-to-edge piano deck */
 .keyboard-frame {
   width: 100%;
-  border-radius: var(--radius-zone);
-  background: #382163;
-  border: 1.5px solid #29164c;
-  box-shadow: 0 4px 0 #261447;
-  padding: 8px 12px 12px;
+  border-radius: 0;
+  background: #241442;
+  border: 0;
+  border-top: 2px solid var(--border-strong);
+  box-shadow: none;
+  padding: 0;
 }
 
 .keyboard-bed {
   position: relative;
   width: 100%;
-  border-radius: 4px 4px 8px 8px;
+  border-radius: 0;
   overflow: hidden;
   background: #241442;
 }
@@ -1832,7 +1930,7 @@ a:focus-visible {
   position: relative;
   display: flex;
   width: 100%;
-  height: clamp(184px, 27.5vh, 255px);
+  height: clamp(190px, 28.5vh, 268px);
   user-select: none;
   touch-action: manipulation;
 }
@@ -1924,7 +2022,7 @@ a:focus-visible {
   gap: 2px;
   line-height: 1.05;
   text-align: center;
-  color: var(--ink);
+  color: var(--plum);
   font-family: var(--font-display);
   font-size: 15.5px;
   font-weight: 700;
@@ -1935,13 +2033,13 @@ a:focus-visible {
 .key-label-primary {
   font-size: 14.5px;
   font-weight: 800;
-  color: var(--ink);
+  color: var(--plum);
 }
 
 .key-label-secondary {
   font-size: 13px;
   font-weight: 700;
-  color: var(--ink);
+  color: var(--plum);
 }
 
 .key-white:active .key-label,
@@ -1955,7 +2053,7 @@ a:focus-visible {
 }
 
 .key-white.is-c .key-label-secondary {
-  color: var(--ink);
+  color: var(--plum);
   font-weight: 700;
 }
 
@@ -2303,25 +2401,30 @@ a:focus-visible {
 /* Compact height tuning for 720p laptops (keeps Songs mode 100% unclipped) */
 @media (max-height: 780px) and (min-width: 861px) {
   .app-shell {
-    padding: 8px 18px 10px;
-    gap: 8px;
+    padding: 0;
+    gap: 0;
   }
 
   .topbar {
     height: 48px;
     min-height: 48px;
+    padding: 0 18px;
   }
 
   .stage-pane {
-    padding: 4px 8px 6px 2px;
+    padding: 0;
   }
 
   .stage-header {
-    padding-bottom: 7px;
+    padding: 8px 18px;
   }
 
   .song-controls {
-    padding: 6px 0;
+    padding: 6px 18px;
+  }
+
+  .target-stage {
+    padding: 6px 18px;
   }
 
   .part-arrow-button,
@@ -2341,7 +2444,7 @@ a:focus-visible {
     height: 42px;
     padding: 0 18px;
     font-size: 0.9rem;
-    box-shadow: 0 2px 0 var(--lip-neutral);
+    box-shadow: none;
   }
 
   .phrase-staff-wrap {
@@ -2354,7 +2457,7 @@ a:focus-visible {
   }
 
   .pip-rail {
-    padding: 10px 16px;
+    padding: 12px 16px 10px;
     gap: 7px;
   }
 
@@ -2375,11 +2478,11 @@ a:focus-visible {
   }
 
   .reward-strip {
-    padding: 6px 12px;
+    padding: 8px 2px 0;
   }
 
   .transport-bar {
-    padding: 8px 0 0;
+    padding: 8px 18px;
   }
 
   .keyboard {
@@ -2416,7 +2519,7 @@ a:focus-visible {
     grid-row: 2;
     width: 100%;
     height: 42px;
-    border-top: 1.5px solid var(--line);
+    border-top: 1px solid var(--line);
   }
 
   .mode-tab {
