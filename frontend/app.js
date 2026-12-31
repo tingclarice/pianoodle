@@ -2624,7 +2624,28 @@ syncPianoToggles();
 renderSongbook();
 renderSessionPanel();
 setPipMood("happy");
+function applyLaunchParams() {
+  const params = new URLSearchParams(window.location.search);
+  const songParam = params.get("song");
+  const modeParam = params.get("mode");
+  const levelParam = Number.parseInt(params.get("level") || "", 10);
+
+  if (songParam && SONGS[songParam]) {
+    selectedSongId = songParam;
+    setPracticeMode("songs");
+    return;
+  }
+  if (modeParam === "songs") {
+    setPracticeMode("songs");
+    return;
+  }
+  if (Number.isInteger(levelParam) && levelParam >= 1 && levelParam <= LEVELS.length) {
+    selectLevel(levelParam);
+  }
+}
+
 initSupabase();
 render();
+applyLaunchParams();
 checkServer();
 window.setInterval(checkServer, 5000);

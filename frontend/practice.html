@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>Pianoodle: Piano practice with Pip</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="vendor/supabase.min.js"></script>
+    <script src="config.js"></script>
+    <script src="supabase-config.js"></script>
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="index.html" aria-label="Pianoodle home">
+          <img class="brand-avatar" src="assets/pip/pip-avatar.jpg" alt="" width="30" height="30">
+          <span class="brand-name">pianoodle<span class="brand-note" aria-hidden="true">♪</span></span>
+        </a>
+
+        <nav class="mode-switch" aria-label="Practice mode">
+          <button class="mode-tab is-active" id="note-mode-button" type="button" data-mode="notes" aria-pressed="true">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <path d="M13.5 3.5v9.1a2.7 2.7 0 1 1-1.6-2.46V5.7L7 6.95v7.15a2.7 2.7 0 1 1-1.6-2.46V5.7a1 1 0 0 1 .74-.97l6.1-1.7a1 1 0 0 1 1.26.97Z" fill="currentColor"/>
+            </svg>
+            <span>Notes</span>
+          </button>
+          <button class="mode-tab" id="song-mode-button" type="button" data-mode="songs" aria-pressed="false">
+            <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+              <path d="M4 4.5A1.5 1.5 0 0 1 5.5 3h9A1.5 1.5 0 0 1 16 4.5v11a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 4 15.5v-11Zm2.5 2a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Zm0 3.25a.75.75 0 0 0 0 1.5h7a.75.75 0 0 0 0-1.5h-7Zm0 3.25a.75.75 0 0 0 0 1.5h4.5a.75.75 0 0 0 0-1.5H6.5Z" fill="currentColor"/>
+            </svg>
+            <span>Songs</span>
+          </button>
+        </nav>
+
+        <div class="topbar-actions">
+          <div class="status-pill" id="connection-status" role="status" data-state="checking" title="Practice server status">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="status-label" id="connection-label">Connecting</span>
+          </div>
+
+          <div class="stars-pill" aria-label="Total stars earned">
+            <svg class="star-svg" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
+              <path d="M10 1.9l2.42 4.9 5.41.79-3.92 3.82.93 5.39L10 14.25l-4.84 2.55.93-5.39L2.17 7.59l5.41-.79L10 1.9Z" fill="currentColor"/>
+            </svg>
+            <strong id="total-stars">0</strong>
+          </div>
+
+          <div class="options-menu" id="options-menu">
+            <button class="options-button" id="options-button" type="button" aria-expanded="false" aria-controls="options-popover" aria-haspopup="dialog">
+              <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                <path d="M3.5 5.75a.75.75 0 0 1 .75-.75h5.1a2.5 2.5 0 0 1 4.8 0h1.6a.75.75 0 0 1 0 1.5h-1.6a2.5 2.5 0 0 1-4.8 0h-5.1a.75.75 0 0 1-.75-.75Zm8.25-1a1 1 0 1 0 0 2 1 1 0 0 0 0-2ZM3.5 14.25a.75.75 0 0 1 .75-.75h1.6a2.5 2.5 0 0 1 4.8 0h5.1a.75.75 0 0 1 0 1.5h-5.1a2.5 2.5 0 0 1-4.8 0h-1.6a.75.75 0 0 1-.75-.75Zm4.75-1a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z" fill="currentColor"/>
+              </svg>
+              <span>Options</span>
+            </button>
+
+            <div class="options-popover" id="options-popover" role="dialog" aria-labelledby="options-title" hidden>
+              <div class="options-header">
+                <h3 class="options-title" id="options-title">Practice options</h3>
+                <button class="options-close" id="options-close" type="button" aria-label="Close options">×</button>
+              </div>
+
+              <div class="practice-toggles" aria-label="Practice options">
+                <button class="rail-toggle" id="toggle-blind-key" type="button" aria-pressed="false">Hide target key</button>
+                <button class="rail-toggle" id="toggle-octave-range" type="button" aria-pressed="false">Octaves 4 to 5</button>
+              </div>
+
+              <div class="session-stats" aria-label="Session summary">
+                <div class="stat-cell">
+                  <strong id="stat-accuracy">-</strong>
+                  <span>Accuracy</span>
+                </div>
+                <div class="stat-cell">
+                  <strong id="stat-streak">0</strong>
+                  <span>Streak</span>
+                </div>
+                <div class="stat-cell">
+                  <strong id="stat-hits">0</strong>
+                  <span>Notes hit</span>
+                </div>
+              </div>
+
+              <div class="attempt-log" id="attempt-log" aria-label="Recent attempts">
+                <p class="attempt-empty">Play a note to see your stars!</p>
+              </div>
+            </div>
+          </div>
+
+          <button class="account-button" id="account-button" type="button">Sign in</button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <section class="stage-pane" aria-labelledby="target-note">
+          <div class="stage-header">
+            <div class="stage-title-group">
+              <div class="custom-dropdown" id="stage-title">
+                <button class="dropdown-trigger level-dropdown-trigger" id="level-chooser-button" type="button" aria-expanded="false" aria-controls="level-popover" aria-haspopup="listbox">
+                  <span class="dropdown-trigger-label">Level <span id="level-number">1</span></span>
+                  <svg class="dropdown-chevron" viewBox="0 0 12 8" width="11" height="7" aria-hidden="true">
+                    <path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </button>
+                <div class="dropdown-menu" id="level-popover" role="listbox" aria-label="Choose a level" hidden></div>
+              </div>
+              <div class="song-inline-picker" id="song-picker" hidden>
+                <div class="custom-dropdown" id="songbook-menu">
+                  <button class="dropdown-trigger song-dropdown-trigger" id="song-chooser-button" type="button" aria-expanded="false" aria-controls="songbook-popover" aria-haspopup="listbox">
+                    <span class="dropdown-trigger-label" id="song-heading">Twinkle, Twinkle, Little Star</span>
+                    <svg class="dropdown-chevron" viewBox="0 0 12 8" width="11" height="7" aria-hidden="true">
+                      <path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                  </button>
+                  <div class="dropdown-menu" id="songbook-popover" role="listbox" aria-label="Choose a song" hidden></div>
+                </div>
+                <button class="chip-button" id="start-song-button" type="button">Restart</button>
+              </div>
+            </div>
+
+            <div class="progress-summary">
+              <div class="notation-switch" role="group" aria-label="Note display style">
+                <button class="notation-tab" type="button" data-notation="letter" aria-pressed="false">Letter</button>
+                <button class="notation-tab" type="button" data-notation="number" aria-pressed="false">1-7</button>
+                <button class="notation-tab is-active" type="button" data-notation="both" aria-pressed="true">Both</button>
+              </div>
+              <div class="step-dots" id="step-dots" aria-hidden="true"></div>
+              <span class="progress-count" id="question-count">1 of 10</span>
+              <div class="progress-track sr-only" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
+            </div>
+          </div>
+
+          <div class="song-controls" id="song-controls" hidden>
+            <div class="part-nav" role="group" aria-label="Song parts">
+              <button class="part-arrow-button" id="prev-part-button" type="button" aria-label="Previous part" title="Previous part">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M10 3.25 5.25 8 10 12.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+              <div class="custom-dropdown part-dropdown" id="part-menu">
+                <button class="dropdown-trigger part-dropdown-trigger" id="part-chooser-button" type="button" aria-expanded="false" aria-controls="part-popover" aria-haspopup="listbox">
+                  <span class="part-badge" id="part-index-badge">1/6</span>
+                  <span class="dropdown-trigger-label" id="part-lyric-label">Twinkle, twinkle, little star</span>
+                  <svg class="dropdown-chevron" viewBox="0 0 12 8" width="11" height="7" aria-hidden="true">
+                    <path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                  <span class="part-progress-bar" id="part-progress-bar" aria-hidden="true"></span>
+                </button>
+                <div class="dropdown-menu part-dropdown-menu" id="part-popover" role="listbox" aria-label="Choose a song part" hidden></div>
+              </div>
+              <button class="part-arrow-button" id="next-part-button" type="button" aria-label="Next part" title="Next part">
+                <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <path d="M6 3.25 10.75 8 6 12.75" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </button>
+            </div>
+            <div class="song-control-actions">
+              <button class="phrase-play-button" id="play-phrase-button" type="button" aria-pressed="false" title="Hear this part">
+                <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+                  <path id="play-phrase-icon" d="M5.5 3.8a1 1 0 0 1 1.52-.85l9.4 5.7a1 1 0 0 1 0 1.7l-9.4 5.7A1 1 0 0 1 5.5 15.2V3.8Z" fill="currentColor"/>
+                </svg>
+                <span id="play-phrase-label">Listen</span>
+              </button>
+              <button class="loop-button" id="song-loop-button" type="button" aria-pressed="false" title="Repeat this part">
+                <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
+                  <path d="M4.5 7.5A3.5 3.5 0 0 1 8 4h6.25l-1.7-1.7a.75.75 0 1 1 1.06-1.06l3 3a.75.75 0 0 1 0 1.06l-3 3a.75.75 0 1 1-1.06-1.06l1.7-1.7H8a2 2 0 0 0-2 2v1a.75.75 0 0 1-1.5 0v-1Zm11 5A3.5 3.5 0 0 1 12 16H5.75l1.7 1.7a.75.75 0 1 1-1.06 1.06l-3-3a.75.75 0 0 1 0-1.06l3-3a.75.75 0 1 1 1.06 1.06l-1.7 1.7H12a2 2 0 0 0 2-2v-1a.75.75 0 0 1 1.5 0v1Z" fill="currentColor"/>
+                </svg>
+                <span id="song-loop-label">Repeat</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="target-stage">
+            <svg class="stage-motif stage-motif-left" viewBox="0 0 120 96" aria-hidden="true">
+              <path d="M8 74c22-18 48-22 86-12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M12 84c24-16 52-20 92-10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+              <path d="M36 52V24l24-6v25" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="31" cy="53" r="5.5" fill="currentColor"/>
+              <circle cx="55" cy="44" r="5.5" fill="currentColor"/>
+              <path d="M84 22l2.2 5.4 5.8.5-4.4 3.8 1.3 5.7-4.9-3-4.9 3 1.3-5.7-4.4-3.8 5.8-.5L84 22Z" fill="var(--pink)"/>
+            </svg>
+            <svg class="stage-motif stage-motif-right" viewBox="0 0 120 96" aria-hidden="true">
+              <path d="M112 24c-24 16-50 20-88 10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path d="M108 14c-22 14-48 18-84 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+              <path d="M76 66V34l16-4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="71" cy="67" r="5.5" fill="currentColor"/>
+              <path d="M38 56l1.8 4.4 4.8.4-3.6 3.1 1.1 4.7-4.1-2.5-4.1 2.5 1.1-4.7-3.6-3.1 4.8-.4L38 56Z" fill="var(--star)"/>
+            </svg>
+            <div class="note-prompt" id="note-prompt">
+              <div class="note-hero-row">
+                <svg class="staff-svg" id="staff-svg" viewBox="0 0 144 96" width="144" height="96" aria-hidden="true">
+                  <g id="staff-base-layer"></g>
+                  <g id="staff-note-layer"></g>
+                </svg>
+
+                <div class="note-display-block">
+                  <div class="note-display-row">
+                    <h2 class="target-note" id="target-note">C4</h2>
+                    <button class="hear-button" id="hear-button" type="button" title="Hear what this note sounds like">
+                      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                        <path d="M9.6 4.2a1 1 0 0 1 1.65.76v10.08a1 1 0 0 1-1.65.76L6.2 12.9H3.75A1.75 1.75 0 0 1 2 11.15v-2.3A1.75 1.75 0 0 1 3.75 7.1H6.2l3.4-2.9Zm4.18 2.42a.85.85 0 0 1 1.2 0 4.8 4.8 0 0 1 0 6.76.85.85 0 1 1-1.2-1.2 3.1 3.1 0 0 0 0-4.36.85.85 0 0 1 0-1.2Zm2.32-2.22a.85.85 0 0 1 1.2 0 7.9 7.9 0 0 1 0 11.2.85.85 0 1 1-1.2-1.2 6.2 6.2 0 0 0 0-8.8.85.85 0 0 1 0-1.2Z" fill="currentColor"/>
+                      </svg>
+                      <span>Hear it</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <div class="phrase-staff-wrap" id="phrase-staff-wrap" hidden>
+                <svg class="phrase-staff-svg" id="phrase-staff-svg" viewBox="0 0 640 140" width="640" height="140" role="group" aria-label="Phrase sheet music with note labels and lyrics"></svg>
+              </div>
+            </div>
+
+            <div class="song-reward" id="song-reward" hidden>
+              <div class="reward-confetti" aria-hidden="true">
+                <span class="confetti-c1">★</span>
+                <span class="confetti-c2">♪</span>
+                <span class="confetti-c3">✦</span>
+                <span class="confetti-c4">♫</span>
+                <span class="confetti-c5">★</span>
+              </div>
+              <img class="reward-pip" src="assets/pip/pip-congrats.png" alt="Pip celebrating with confetti" width="144" height="144">
+              <h2 id="reward-title">You played every note!</h2>
+              <p class="reward-copy" id="reward-message">Awesome playing! You earned 3 stars.</p>
+              <div class="reward-actions">
+                <button class="primary-small-button" id="play-song-again-button" type="button">Play again</button>
+                <button class="secondary-button" id="choose-song-button" type="button">Next song</button>
+              </div>
+            </div>
+          </div>
+
+          <section class="transport-bar" aria-label="Listening controls">
+            <div class="action-bar">
+              <div class="listen-button-wrap" id="record-button-wrap" data-tooltip="Press Space or tap. Pip listens for 2 seconds.">
+                <button class="listen-button" id="record-button" type="button" disabled title="Press Space or tap. Pip listens for 2 seconds.">
+                  <span class="listen-fill" id="listen-fill" aria-hidden="true"></span>
+                  <span class="listen-content">
+                    <svg class="mic-svg" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">
+                      <path d="M10 2.25A2.75 2.75 0 0 0 7.25 5v4.5a2.75 2.75 0 1 0 5.5 0V5A2.75 2.75 0 0 0 10 2.25Z" fill="currentColor"/>
+                      <path d="M5.1 9.1a.85.85 0 0 1 1.7 0 3.2 3.2 0 1 0 6.4 0 .85.85 0 0 1 1.7 0 4.9 4.9 0 0 1-4.05 4.83v2.22h1.75a.85.85 0 0 1 0 1.7h-5.2a.85.85 0 0 1 0-1.7h1.75v-2.22A4.9 4.9 0 0 1 5.1 9.1Z" fill="currentColor"/>
+                    </svg>
+                    <span id="record-label">Connecting...</span>
+                  </span>
+                </button>
+              </div>
+
+              <div class="action-hint-row">
+                <p class="record-hint" id="record-hint">Checking if the practice server is running.</p>
+                <button class="retry-link" id="retry-server-button" type="button" hidden>Retry</button>
+              </div>
+            </div>
+
+            <div class="transport-right">
+              <button class="piano-toggle-button is-active" id="toggle-piano-labels" type="button" aria-pressed="true">Key labels: On</button>
+            </div>
+          </section>
+        </section>
+
+        <aside class="pip-rail" aria-label="Pip the music buddy">
+          <div class="pip-stage" data-mood="sleepy" id="pip-stage">
+            <span class="pip-listen-ring ring-1" aria-hidden="true"></span>
+            <span class="pip-listen-ring ring-2" aria-hidden="true"></span>
+            <span class="pip-sparkle s1" aria-hidden="true">♪</span>
+            <span class="pip-sparkle s2" aria-hidden="true">✦</span>
+            <span class="pip-sparkle s3" aria-hidden="true">★</span>
+            <img
+              class="pip-sprite"
+              id="pip-sprite"
+              src="assets/pip/pip-happy.png"
+              alt="Pip the white cat wearing purple headphones and a treble-clef bandana"
+              width="210"
+              height="210"
+            >
+            <div class="streak-pill" id="streak-pill" hidden>
+              <span id="streak-count">3</span> in a row
+            </div>
+          </div>
+
+          <div class="pip-speech" id="feedback" aria-live="polite">
+            <p class="feedback-title" id="feedback-title">Your piano is waiting!</p>
+            <p class="feedback-copy" id="feedback-message">Press “Start playing” when you’re ready and hold one clear note.</p>
+          </div>
+
+          <div class="pip-footer">
+            <div class="reward-strip" aria-label="Latest note reward">
+              <span class="reward-strip-label">Last note</span>
+              <span id="note-stars" class="star-row" data-earned="false">☆☆☆</span>
+            </div>
+          </div>
+        </aside>
+      </main>
+
+      <section class="keyboard-frame" id="keyboard-frame">
+        <div class="keyboard-bed">
+          <div class="keyboard" id="keyboard" role="group" aria-label="Two-octave piano keyboard. Click any key to hear it."></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="auth-modal" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+        <button class="modal-close" id="auth-close" type="button" aria-label="Close">×</button>
+        <h2 id="auth-title">Welcome back</h2>
+        <p class="modal-subtitle" id="auth-subtitle">Sign in to keep your stars and songs synced.</p>
+
+        <div class="auth-tabs" role="tablist" aria-label="Account access">
+          <button class="auth-tab is-active" id="login-tab" type="button" role="tab" aria-selected="true">Log in</button>
+          <button class="auth-tab" id="signup-tab" type="button" role="tab" aria-selected="false">Sign up</button>
+        </div>
+
+        <form id="auth-form">
+          <div class="field-group" id="auth-name-field" hidden>
+            <label for="auth-name">Display name</label>
+            <input id="auth-name" type="text" autocomplete="name" maxlength="40" placeholder="What should Pip call you?">
+          </div>
+          <div class="field-group">
+            <label for="auth-email">Email</label>
+            <input id="auth-email" type="email" autocomplete="email" required placeholder="you@example.com">
+          </div>
+          <div class="field-group">
+            <label for="auth-password">Password</label>
+            <input id="auth-password" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters">
+          </div>
+          <div class="field-group" id="auth-confirm-field" hidden>
+            <label for="auth-confirm-password">Confirm password</label>
+            <input id="auth-confirm-password" type="password" autocomplete="new-password" minlength="6" placeholder="Repeat your password">
+          </div>
+          <p class="form-error" id="auth-error" role="alert"></p>
+          <button class="modal-submit" id="auth-submit" type="submit">Log in</button>
+        </form>
+        <p class="auth-footnote" id="auth-footnote"><span id="auth-footnote-text">New here?</span> <button id="auth-footnote-button" type="button">Create an account</button></p>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="settings-modal" hidden>
+      <section class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+        <button class="modal-close" id="settings-close" type="button" aria-label="Close">×</button>
+        <div class="settings-header">
+          <img class="modal-pip-avatar" src="assets/pip/pip-avatar.jpg" alt="" width="48" height="48">
+          <h2 id="settings-title">Your profile</h2>
+        </div>
+        <form id="settings-form">
+          <div class="field-group">
+            <label for="settings-name">Display name</label>
+            <input id="settings-name" type="text" maxlength="40" autocomplete="name">
+          </div>
+          <div class="field-group">
+            <label for="settings-email">Email</label>
+            <input id="settings-email" type="email" autocomplete="email">
+          </div>
+          <div class="field-group">
+            <label for="settings-password">New password</label>
+            <input id="settings-password" type="password" autocomplete="new-password" minlength="6" placeholder="Leave blank to keep current">
+          </div>
+          <p class="settings-status" id="settings-status" role="status"></p>
+          <button class="modal-submit" type="submit">Save changes</button>
+        </form>
+        <button class="signout-button" id="signout-button" type="button">Log out</button>
+      </section>
+    </div>
+  </body>
+</html>
