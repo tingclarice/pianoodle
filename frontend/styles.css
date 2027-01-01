@@ -1930,7 +1930,7 @@ a:focus-visible {
   position: relative;
   display: flex;
   width: 100%;
-  height: clamp(190px, 28.5vh, 268px);
+  height: clamp(220px, 33vh, 310px);
   user-select: none;
   touch-action: manipulation;
 }
@@ -2486,7 +2486,7 @@ a:focus-visible {
   }
 
   .keyboard {
-    height: clamp(176px, 26vh, 210px);
+    height: clamp(196px, 29vh, 240px);
   }
 }
 
